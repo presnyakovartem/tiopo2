@@ -17,8 +17,10 @@ python3 tests/lab2/run.py --history-dir test-results/lab2-history/ci
 
 Push, изменяющий только Markdown/`docs/`, не пересобирает тестовые образы.
 Проверенный удалённый запуск от 18 декабря 2026 года:
-[50252060700 — success](https://github.com/presnyakovartem/tiopo2/actions/runs/50252060700),
-коммит `5a1bc8347665d9ffe58fc46415926e538e1c55ce`, 473 passed.
+[50256045361 — success](https://github.com/presnyakovartem/tiopo2/actions/runs/50256045361),
+коммит `9555fbc336518b14941d38d4c866b446861b9e6b`, 473 passed.
+Job **Publish Allure report** также успешен; публичные HTML, JavaScript,
+результаты и история трёх прогонов проверены по HTTPS, ответы HTTP 200.
 
 Команда собирает Docker-образы приложения и независимого HTTP-клиента,
 создаёт PostgreSQL/Redis, запускает unit → integration дважды → HTTP E2E.

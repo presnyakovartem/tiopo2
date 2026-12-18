@@ -1,5 +1,31 @@
 # Протокол проверки ЛР2
 
+## GitHub Pages и живой захват Wireshark — 18 декабря 2026
+
+Публичный Allure: **https://presnyakovartem.github.io/tiopo2/**.
+Проверен удалённый [запуск 50256045361](https://github.com/presnyakovartem/tiopo2/actions/runs/50256045361)
+коммита `9555fbc336518b14941d38d4c866b446861b9e6b`: job `tests` и отдельный
+**Publish Allure report** завершились успешно. Сайт публикуется официальными
+Pages actions из полного `allure-report`, включая историю.
+HTML, JS, `widgets/summary.json`, executor текущего CI и история трёх прогонов
+прочитаны с публичного URL, все ответы HTTP 200. Результат: 473 passed,
+0 failed/broken/skipped. Машинная проверка: [verification.json](../test-results/github-pages/verification.json).
+
+Добавлен [wireshark_live.py](../tests/lab2/wireshark_live.py): Windows Wireshark
+получает поток пакетов Wireshark dumpcap из WSL через локальный named pipe.
+Демонстрация начинается до запуска тестов и показывает HTTP самого C++ E2E,
+затем отдельного replay; PCAPNG сохраняется в `test-results/wireshark/`.
+Порядок запуска: [LAB2_DEMO.md](LAB2_DEMO.md).
+
+Транспорт проверен без открытия GUI через Windows TShark 4.6.9 одновременно с
+полным прогоном `wireshark-live-20261218`: 473 passed, все коды отчёта, cleanup и
+teardown равны 0. Захвачены, получены Windows и декодированы **1352 пакета**,
+**191536 байт**, **0 потерь**. В HTTP есть отдельные имена пациента C++ E2E и
+replay, 28 GET / 24 POST, ответы 200/201/400/404/409 и финальный replay-маркер.
+Проверены ограничение длительности, прерывание и отсутствие оставшихся dumpcap.
+Визуальный запуск GUI в автоматической проверке не выполнялся.
+[Проверка захвата](../test-results/wireshark/verification-20261218.json).
+
 ## GitHub Actions — 18 декабря 2026
 
 Исходники и CI загружены в
