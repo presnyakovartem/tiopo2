@@ -1,5 +1,7 @@
 # DentoBase
 
+[![Lab 2 tests](https://github.com/presnyakovartem/tiopo2/actions/workflows/lab2.yml/badge.svg)](https://github.com/presnyakovartem/tiopo2/actions/workflows/lab2.yml)
+
 DentoBase — приложение для хранения и обработки стоматологических снимков челюсти человека.
 
 ## Первый запуск на другом ПК

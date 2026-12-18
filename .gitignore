@@ -1,5 +1,6 @@
 /build*/
 /.tools/
+/.vscode/
 /test-results/
 /test-reports/
 /coverage-unit/

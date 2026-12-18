@@ -2,6 +2,9 @@ name: Lab 2 tests
 
 on:
   push:
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
   pull_request:
   workflow_dispatch:
     inputs:

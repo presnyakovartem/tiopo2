@@ -1,5 +1,34 @@
 # Протокол проверки ЛР2
 
+## GitHub Actions — 18 декабря 2026
+
+Исходники и CI загружены в
+[presnyakovartem/tiopo2](https://github.com/presnyakovartem/tiopo2).
+Проверен настоящий удалённый workflow на GitHub-hosted `ubuntu-24.04`:
+[запуск 50252060700 — success](https://github.com/presnyakovartem/tiopo2/actions/runs/50252060700).
+Проверенный коммит: `5a1bc8347665d9ffe58fc46415926e538e1c55ce`.
+
+Скачан и независимо проверен artifact `lab2-50252060700-1`, ID `17207330118`:
+
+| Проверка | Результат |
+|---|---|
+| Unit | 388 / 388 |
+| Integration | 42 / 42, два прогона |
+| Независимый HTTP E2E | 1 / 1 |
+| Allure и все JUnit XML | 473 passed, 0 failed, 0 skipped |
+| HTTP replay | 26 запросов, 336 пакетов, 0 потерь |
+| Покрытие строк / ветвей | 95,2% / 50,1% |
+| Восстановление данных и прав | Все пять проверок успешны |
+| Остаточные DB-соединения / Redis | 0 соединений, только marker-ключ |
+| Cleanup, удаление стенда, cache и artifact upload | Успешны |
+| Allure executor | GitHub Actions, ссылка на реальный запуск, buildOrder 1 |
+
+Локальная копия загруженного отчёта:
+[Allure](../test-results/github-actions/50252060700/report.html),
+[проверка артефакта](../test-results/github-actions/50252060700/verification.json).
+Отчёт, XML, покрытие, HTTP-захват и JSON-подтверждения также доступны в разделе
+**Artifacts** страницы запуска. Получение отчётов: [GITHUB_CI.md](GITHUB_CI.md).
+
 ## HTTP E2E как чёрный ящик — 20 ноября 2026
 
 По уточнённому требованию преподавателя E2E переделан: отдельный контейнер
