@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Display live WSL HTTP traffic in Windows Wireshark using a local named pipe."""
+"""Display live WSL TCP traffic in Windows Wireshark using a local named pipe."""
 
 import argparse
 import ctypes
@@ -122,9 +122,16 @@ def main(argv=None, *, headless=False):
     parser.add_argument("--distro", default="Ubuntu", help="WSL distribution running Docker")
     parser.add_argument("--output", type=Path, help="Fresh .pcapng output path")
     parser.add_argument("--duration", type=int, default=300, help="Maximum seconds, 1..3600 (default: 300)")
+    parser.add_argument("--port", type=int, action="append",
+                        help="TCP port to capture; repeat for several ports (default: 8080)")
     args = parser.parse_args(argv)
     if not 1 <= args.duration <= 3600:
         parser.error("duration must be 1..3600 seconds")
+    ports = list(dict.fromkeys(args.port or [8080]))
+    if any(not 1 <= port <= 65535 for port in ports):
+        parser.error("port must be 1..65535")
+    capture_filter = " or ".join("tcp port " + str(port) for port in ports)
+    display_filter = " || ".join("tcp.port == " + str(port) for port in ports)
     if os.name != "nt":
         parser.error("Run this helper in Windows PowerShell with py; run the tests separately in WSL")
     if not shutil.which("wsl.exe"):
@@ -156,12 +163,12 @@ def main(argv=None, *, headless=False):
             pipe = NamedPipe()
             command = [str(consumer_path), "-i", pipe.name, "-n", "-w", str(output)]
             if not headless:
-                command += ["-k", "-Y", "http", "-S", "-l"]
+                command += ["-k", "-Y", display_filter, "-S", "-l"]
             consumer = subprocess.Popen(command, stdout=consumer_stream, stderr=subprocess.STDOUT,
                                         creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
             pipe.connect(consumer)
             source = subprocess.Popen(["wsl.exe", "-d", args.distro, "-u", "root", "--exec",
-                "/usr/bin/dumpcap", "-i", "any", "-f", "tcp port 8080", "-s", "65535",
+                "/usr/bin/dumpcap", "-i", "any", "-f", capture_filter, "-s", "65535",
                 "-B", "32", "--capture-comment", marker, "-a", "duration:" + str(args.duration), "-w", "-"],
                 stdout=subprocess.PIPE, stderr=source_stream,
                 creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
@@ -192,7 +199,7 @@ def main(argv=None, *, headless=False):
                 pipe.write(data, consumer, deadline)
                 if not ready:
                     ready = True
-                    print("LIVE CAPTURE READY: tcp port 8080 on WSL " + args.distro, flush=True)
+                    print("LIVE CAPTURE READY: " + capture_filter + " on WSL " + args.distro, flush=True)
                     print("Now run in another WSL terminal: python3 tests/lab2/run.py --no-build", flush=True)
                     print("Stop with Ctrl+C here or Stop Capture in Wireshark. Output: " + str(output), flush=True)
     except (KeyboardInterrupt, BrokenPipeError, TimeoutError) as error:

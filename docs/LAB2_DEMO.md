@@ -71,9 +71,51 @@ Docker Desktop. Способ чтения пакетов через pipe опи�
 [Wireshark CaptureSetup/Pipes](https://wiki.wireshark.org/CaptureSetup/Pipes).
 
 Helper не меняет E2E: клиент по-прежнему обращается только к HTTP API и не
-получает доступ к PostgreSQL/Redis. Capture filter не включает PostgreSQL.
+получает доступ к PostgreSQL/Redis. По умолчанию захватывается только порт 8080.
 Автоматический `traffic/capture.pcap` pipeline — отдельный захват только replay;
 живой захват Wireshark включает также HTTP-обмен самого C++ E2E.
+
+## PostgreSQL в живом захвате
+
+Сначала остановите предыдущий HTTP-захват. Чтобы записывать PostgreSQL, запустите
+в PowerShell новый захват:
+
+```powershell
+py tests/lab2/wireshark_live.py --port 5432 --duration 180
+```
+
+Для одновременного показа HTTP и PostgreSQL:
+
+```powershell
+py tests/lab2/wireshark_live.py --port 8080 --port 5432 --duration 180
+```
+
+После `LIVE CAPTURE READY` запустите обычный прогон во втором терминале WSL:
+
+```bash
+python3 tests/lab2/run.py --no-build
+```
+
+В Wireshark `tcp.port == 5432` показывает все PostgreSQL TCP-пакеты,
+`pgsql` — декодированные сообщения PostgreSQL, `pgsql.query` — SQL-запросы.
+Для конкретной операции используйте:
+
+```text
+pgsql.query contains "INSERT INTO patients"
+```
+
+Выберите пакет и раскройте **PostgreSQL → Query**, либо **Follow → TCP Stream**.
+Если сообщения показаны только как TCP/Data, выберите **Analyze → Decode As…**
+для TCP-порта 5432 и протокол PGSQL. Уберите оставшийся display filter `http`,
+если он был задан вручную: такой фильтр скрывает пакеты PostgreSQL.
+Фильтры протокола описаны в [Wireshark PostgreSQL reference](https://www.wireshark.org/docs/dfref/p/pgsql.html).
+
+В тестовом Compose настроено `sslmode=disable`, поэтому SQL читается в захвате.
+Трафик включает подготовку/откат БД, integration и обращения приложения к БД
+при E2E. Чтобы показать именно E2E, найдите `INSERT INTO patients` с именем
+`O'Brien Demo Patient`, либо сравните время пакета с `client/e2e-http.jsonl`
+и `app/http.log` каталога прогона. Это соединение **приложение → PostgreSQL**;
+E2E-клиент продолжает работать через HTTP API.
 
 ## Allure в GitHub Pages
 
