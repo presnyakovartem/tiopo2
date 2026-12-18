@@ -2,6 +2,9 @@
 
 [![Lab 2 tests](https://github.com/presnyakovartem/tiopo2/actions/workflows/lab2.yml/badge.svg)](https://github.com/presnyakovartem/tiopo2/actions/workflows/lab2.yml)
 
+[Allure Report в GitHub Pages](https://presnyakovartem.github.io/tiopo2/) ·
+[Показ ЛР2 и живой захват в Wireshark](docs/LAB2_DEMO.md)
+
 DentoBase — приложение для хранения и обработки стоматологических снимков челюсти человека.
 
 ## Первый запуск на другом ПК

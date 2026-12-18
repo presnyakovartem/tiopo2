@@ -143,6 +143,13 @@ tcpdump до клиента и фильтрует **HTTP-порт приложе
 затем **Follow → TCP Stream**. Форматы записи/чтения описаны в
 [официальном руководстве tcpdump](https://raw.githubusercontent.com/the-tcpdump-group/tcpdump/master/tcpdump.1.in).
 
+Для защиты с **живым захватом в окне Wireshark**, а не открытием готового PCAP,
+используйте [LAB2_DEMO.md](../docs/LAB2_DEMO.md). На Windows helper
+`py tests/lab2/wireshark_live.py --duration 180` передаёт поток от Wireshark dumpcap
+в WSL в Windows Wireshark по именованному каналу. После начала захвата запустите
+полный прогон во втором терминале WSL. Автоматический tcpdump-захват replay
+сохраняется независимо от этой демонстрации.
+
 ## Подготовка, откат и независимость запусков
 
 Новый PostgreSQL последовательно загружает production `schema.sql`,
@@ -217,6 +224,8 @@ Docker-сборку и ту же команду, сохраняет истори
 CI выбранного репозитория выполняется в GitHub Actions:
 [presnyakovartem/tiopo2](https://github.com/presnyakovartem/tiopo2).
 Порядок запуска и получение артефактов — [GITHUB_CI.md](../docs/GITHUB_CI.md).
+Отчёт Allure последнего опубликованного запуска `main` доступен в
+[GitHub Pages](https://presnyakovartem.github.io/tiopo2/).
 
 Каждый GoogleTest executable выполняет весь свой набор одним процессом:
 при двух integration-повторах их четыре. HTTP-сервер работает отдельным процессом;

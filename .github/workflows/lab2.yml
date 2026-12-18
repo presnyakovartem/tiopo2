@@ -28,6 +28,8 @@ jobs:
     env:
       DENTOBASE_RUN_ID: ci-${{ github.run_id }}-${{ github.run_attempt }}
       DENTOBASE_FAIL_STAGE: ${{ inputs.fail_stage || '' }}
+    outputs:
+      pages_ready: ${{ steps.pages_report.outputs.ready == 'true' && steps.pages_artifact.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v7
       - name: Restore Allure history
@@ -58,3 +60,41 @@ jobs:
           path: test-results/lab2/${{ env.DENTOBASE_RUN_ID }}/
           if-no-files-found: warn
           retention-days: 14
+      - name: Check generated Allure site
+        id: pages_report
+        if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+        env:
+          REPORT_DIR: test-results/lab2/${{ env.DENTOBASE_RUN_ID }}/allure-report
+        run: |
+          if [ -f "$REPORT_DIR/index.html" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Allure site was not generated; the published report remains unchanged."
+          fi
+      - name: Upload GitHub Pages site
+        id: pages_artifact
+        if: ${{ always() && !cancelled() && steps.pages_report.outputs.ready == 'true' }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: test-results/lab2/${{ env.DENTOBASE_RUN_ID }}/allure-report
+
+  deploy-report:
+    name: Publish Allure report
+    needs: tests
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.tests.outputs.pages_ready == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v6
+      - name: Deploy Allure report
+        id: deployment
+        uses: actions/deploy-pages@v5
