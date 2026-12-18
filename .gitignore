@@ -1,0 +1,16 @@
+/build*/
+/.tools/
+/test-results/
+/test-reports/
+/coverage-unit/
+/coverage/
+/allure-results/
+/allure-report/
+/logs/*.log
+/database/seed.sql
+/CMakeUserPresets.json
+/.env
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db

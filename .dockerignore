@@ -1,0 +1,15 @@
+.git
+.tools
+.vscode
+build*
+allure-results
+allure-report
+coverage*
+test-results
+test-reports
+logs/*
+!logs/.gitkeep
+database/seed.sql
+**/__pycache__
+**/*.pyc
+.env

@@ -1,0 +1,57 @@
+name: Lab 2 tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      fail_stage:
+        description: Demonstrate failure, skipped stages and rollback
+        type: choice
+        default: ""
+        options: ["", unit, integration, e2e]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab2-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      DENTOBASE_RUN_ID: ci-${{ github.run_id }}-${{ github.run_attempt }}
+      DENTOBASE_FAIL_STAGE: ${{ inputs.fail_stage || '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Restore Allure history
+        uses: actions/cache/restore@v6
+        with:
+          path: test-results/lab2-history/ci
+          key: lab2-history-${{ github.ref }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lab2-history-${{ github.ref }}-
+      - name: Docker tests (unit → integration → e2e)
+        run: python3 tests/lab2/run.py --history-dir test-results/lab2-history/ci
+      - name: Remove any interrupted stand
+        if: always()
+        run: docker compose -f compose.lab2.yml -p "dentobase-lab2-$DENTOBASE_RUN_ID" down --volumes --remove-orphans --timeout 90
+        env:
+          DENTOBASE_ARTIFACTS_HOST: ${{ github.workspace }}/test-results/lab2/${{ env.DENTOBASE_RUN_ID }}
+          DENTOBASE_HISTORY_HOST: ${{ github.workspace }}/test-results/lab2-history/ci
+      - name: Save trend history (including failed runs)
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: test-results/lab2-history/ci
+          key: lab2-history-${{ github.ref }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Upload Allure, XML, coverage, traffic and cleanup evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lab2-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/lab2/${{ env.DENTOBASE_RUN_ID }}/
+          if-no-files-found: warn
+          retention-days: 14

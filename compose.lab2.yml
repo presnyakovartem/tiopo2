@@ -1,0 +1,147 @@
+# Only disposable Lab 2 resources; no published ports or production volumes.
+services:
+  postgres:
+    image: postgres:15.15-bookworm
+    environment:
+      POSTGRES_DB: dentobase_lab2
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: lab2-only
+      DENTOBASE_RUN_ID: ${DENTOBASE_RUN_ID:?Use python tests/lab2/run.py}
+    volumes:
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./database/functions.sql:/docker-entrypoint-initdb.d/02_functions.sql:ro
+      - ./database/triggers.sql:/docker-entrypoint-initdb.d/03_triggers.sql:ro
+      - ./database/roles.sql:/docker-entrypoint-initdb.d/04_roles.sql:ro
+      - ./tests/lab2/init_database.sh:/docker-entrypoint-initdb.d/05_lab2.sh:ro
+      - ./tests/lab2/seed.sql:/lab2/seed.sql:ro
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U postgres -d dentobase_lab2"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+    networks: [stand]
+
+  redis:
+    image: redis:7.4.7-alpine
+    command: [redis-server, --save, "", --appendonly, "no"]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+    networks: [stand]
+
+  tests:
+    image: ${DENTOBASE_TEST_IMAGE:-dentobase-lab2-tests:local}
+    build:
+      context: .
+      dockerfile: tests/lab2/Dockerfile
+      target: application
+      args:
+        BUILD_JOBS: ${DENTOBASE_BUILD_JOBS:-2}
+        UBUNTU_MIRROR: ${DENTOBASE_UBUNTU_MIRROR:-http://archive.ubuntu.com/ubuntu/}
+    init: true
+    cap_add: [NET_RAW]
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: dentobase_lab2
+      PGUSER: postgres
+      PGPASSWORD: lab2-only
+      PGSSLMODE: disable
+      PGCONNECT_TIMEOUT: "10"
+      DENTOBASE_DB_CONN: "host=postgres port=5432 dbname=dentobase_lab2 user=postgres password=lab2-only sslmode=disable connect_timeout=10"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      DENTOBASE_REDIS_HOST: redis
+      DENTOBASE_REDIS_PORT: "6379"
+      DENTOBASE_RUN_ID: ${DENTOBASE_RUN_ID:?Use python tests/lab2/run.py}
+      DENTOBASE_TEST_SEED: ${DENTOBASE_TEST_SEED:-2026}
+      DENTOBASE_INTEGRATION_REPEAT: ${DENTOBASE_INTEGRATION_REPEAT:-2}
+      DENTOBASE_FAIL_STAGE: ${DENTOBASE_FAIL_STAGE:-}
+      DENTOBASE_ARTIFACTS: /artifacts
+      DENTOBASE_TEST_LOG_DIR: /artifacts/logs/application
+      DENTOBASE_HISTORY_DIR: /history
+      ALLURE_NO_ANALYTICS: "1"
+      GITHUB_ACTIONS: ${GITHUB_ACTIONS:-}
+      GITHUB_RUN_NUMBER: ${GITHUB_RUN_NUMBER:-}
+      GITHUB_RUN_ID: ${GITHUB_RUN_ID:-}
+      GITHUB_SERVER_URL: ${GITHUB_SERVER_URL:-}
+      GITHUB_REPOSITORY: ${GITHUB_REPOSITORY:-}
+      GITLAB_CI: ${GITLAB_CI:-}
+      CI_PIPELINE_ID: ${CI_PIPELINE_ID:-}
+      CI_PIPELINE_IID: ${CI_PIPELINE_IID:-}
+      CI_PIPELINE_URL: ${CI_PIPELINE_URL:-}
+      CI_PROJECT_URL: ${CI_PROJECT_URL:-}
+      CI_JOB_ID: ${CI_JOB_ID:-}
+      CI_JOB_URL: ${CI_JOB_URL:-}
+    volumes:
+      - ${DENTOBASE_ARTIFACTS_HOST:?Use python tests/lab2/run.py}:/artifacts
+      - ${DENTOBASE_HISTORY_HOST:?Use python tests/lab2/run.py}:/history
+      - lab2-build:/workspace/build-lab2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    stop_grace_period: 90s
+    networks: [stand]
+
+  app:
+    image: ${DENTOBASE_TEST_IMAGE:-dentobase-lab2-tests:local}
+    init: true
+    entrypoint: [/workspace/build-lab2/dist/dentobase_http_server]
+    environment:
+      DENTOBASE_DB_CONN: "host=postgres port=5432 dbname=dentobase_lab2 user=postgres password=lab2-only sslmode=disable connect_timeout=10"
+      DENTOBASE_REDIS_HOST: redis
+      DENTOBASE_REDIS_PORT: "6379"
+      DENTOBASE_HTTP_HOST: "0.0.0.0"
+      DENTOBASE_HTTP_PORT: "8080"
+      DENTOBASE_HTTP_LOG_FILE: /artifacts/http.log
+    volumes:
+      - ${DENTOBASE_ARTIFACTS_HOST:?Use python tests/lab2/run.py}/app:/artifacts
+      - lab2-build:/workspace/build-lab2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python3, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    stop_grace_period: 30s
+    networks: [stand, http-client]
+
+  e2e:
+    image: ${DENTOBASE_E2E_IMAGE:-dentobase-lab2-e2e:local}
+    build:
+      context: .
+      dockerfile: tests/lab2/Dockerfile
+      target: e2e-client
+      args:
+        BUILD_JOBS: ${DENTOBASE_BUILD_JOBS:-2}
+        UBUNTU_MIRROR: ${DENTOBASE_UBUNTU_MIRROR:-http://archive.ubuntu.com/ubuntu/}
+    init: true
+    cap_add: [NET_RAW]
+    environment:
+      DENTOBASE_API_URL: http://app:8080
+      DENTOBASE_ARTIFACTS: /artifacts
+      DENTOBASE_TEST_SEED: ${DENTOBASE_TEST_SEED:-2026}
+      DENTOBASE_RUN_ID: ${DENTOBASE_RUN_ID:?Use python tests/lab2/run.py}
+    volumes:
+      - ${DENTOBASE_ARTIFACTS_HOST:?Use python tests/lab2/run.py}/client:/artifacts
+    stop_grace_period: 30s
+    networks: [http-client]
+
+volumes:
+  lab2-build:
+
+networks:
+  stand:
+    internal: true
+  http-client:
+    internal: true
