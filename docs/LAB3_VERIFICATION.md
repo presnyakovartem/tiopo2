@@ -4,6 +4,25 @@
 Команда: `python3 benchmarks/run.py --trials 100 --run-id lab3-final-20261225 --seed 2026`.
 Основная методика и команды: [LAB3.md](LAB3.md).
 
+## Подтверждение GitHub CI
+
+Проверен удалённый [Lab 3 microbenchmarks — 51669638355](https://github.com/presnyakovartem/tiopo2/actions/runs/51669638355),
+коммит `332193d18f2b1248dd689d11a3d932d42a1c5f71`. Скачан artifact
+`lab3-51669638355-1`, ID `17802601980`: строгая проверка подтвердила 100 разных
+образов, 1 200 oracle-проверок, 153 600 индивидуальных задержек и 18 SVG.
+Медианы перцентильных таблиц независимо сверены с исходными выборками.
+Образ использовал UID/GID runner `1001:1001`, GCC 13.3.0 и один CPU 0.
+Кампания на GitHub-hosted runner заняла 94,663 с до генерации отчёта.
+Эти измерения хранятся отдельно от локальной серии, их статистика не смешивается.
+
+[Скачанный CI HTML](../test-results/github-actions-lab3/51669638355/report.html) ·
+[Проверка CI-артефакта](../test-results/github-actions-lab3/51669638355/verification.json).
+В том же коммите [ЛР2 — 51669564569](https://github.com/presnyakovartem/tiopo2/actions/runs/51669564569)
+успешно прошла свои тесты и публикацию Allure в Pages.
+Дополнительно воспроизведён каталог ext4 с правами `0755`: запуск с UID
+владельца успешно сохраняет JSON при `--cap-drop ALL`.
+[Проверка прав Linux](../test-results/lab3/linux-permissions-check.json).
+
 ## Окружение и результаты проверок
 
 Intel Core i7-1165G7, WSL Linux x86_64, GCC 13.3.0, Release `-O3 -DNDEBUG`.
@@ -80,7 +99,8 @@ Intel Core i7-1165G7, WSL Linux x86_64, GCC 13.3.0, Release `-O3 -DNDEBUG`.
 
 Для GitHub добавлен ручной workflow **Lab 3 microbenchmarks**; он сохраняет
 сырые данные, HTML, CSV и графики как artifact. Приведённые выше числа получены
-локально в Docker. Другая машина и GitHub runner могут показать другие времена.
+в локальной Docker-серии. Отдельный удалённый прогон подтверждён в начале
+протокола. Его времена отличаются, как ожидается для другой машины.
 
 ## Очистка проекта и регрессия
 
