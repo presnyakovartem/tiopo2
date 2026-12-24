@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.14)
+project(DentoBaseMicrobench LANGUAGES CXX)
+
+add_executable(index_bench index_bench.cpp)
+target_compile_features(index_bench PRIVATE cxx_std_17)
+set_target_properties(index_bench PROPERTIES INTERPROCEDURAL_OPTIMIZATION FALSE)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(index_bench PRIVATE -O3 -DNDEBUG -Wall -Wextra -Wpedantic)
+else()
+    message(FATAL_ERROR "The reproducible benchmark image requires GCC or Clang")
+endif()

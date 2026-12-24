@@ -7,6 +7,20 @@
 
 DentoBase — приложение для хранения и обработки стоматологических снимков челюсти человека.
 
+## Лабораторные работы
+
+Команды выполняются из корня репозитория в Linux / WSL Ubuntu.
+
+| Работа | Запуск | Документация |
+|---|---|---|
+| ЛР1: unit, покрытие, Allure | `bash tests/scripts/run_all.sh` | [tests/README.md](tests/README.md) |
+| ЛР2: Docker-стенд, integration, HTTP E2E | `python3 tests/lab2/run.py` | [tests/LAB2.md](tests/LAB2.md) |
+| ЛР3: микробенчмарки двух индексов | `python3 benchmarks/run.py` | [docs/LAB3.md](docs/LAB3.md) |
+
+ЛР3 собирается отдельно от приложения: для запуска нужны Python 3 и Docker,
+PostgreSQL, Redis и Qt не требуются. Результаты всех работ сохраняются в
+`test-results/`, готовый unit Allure — в `test-reports/unit/`.
+
 ## Первый запуск на другом ПК
 
 Проект собирается в Linux или WSL Ubuntu. Для Windows используйте WSL 2 с WSLg

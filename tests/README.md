@@ -87,8 +87,6 @@ bash tests/scripts/run_all.sh
 Для обновления тестов вместе с Allure запускайте `run_all.sh`. Команда
 `run_tests.sh` обновляет только XML; после неё HTML можно пересобрать отдельно
 через `run_allure.sh`. Основной отчёт — `test-reports/unit/index.html`.
-Если в проекте остались прежние каталоги `allure-report/` и `allure-results/`,
-при стандартном запуске генератора также обновляются их `index.html` и `gtest.xml`.
 
 Отдельные команды:
 
