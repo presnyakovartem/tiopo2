@@ -192,13 +192,14 @@ def load_trials(directory, allow_partial):
         trials.append(trial)
     require(bool(trials), "No trial-*.json files found")
     trials.sort(key=lambda trial: trial["trial"])
-    complete = (len(trials) == expected and expected >= 100
+    image_ids = [record.get("image_id") for record in records]
+    unique_images = all(image_ids) and len(image_ids) == expected and len(set(image_ids)) == expected
+    complete = (len(trials) == expected and expected >= 100 and unique_images
                 and manifest.get("status") == "passed"
                 and set(run_records) == seen_trials)
     if not allow_partial:
         require(complete, "Final report requires at least 100 complete successful independent trials; "
                           "use --allow-partial only for an explicitly labelled smoke report")
-        image_ids = [record.get("image_id") for record in records]
         require(all(image_ids) and len(set(image_ids)) == expected,
                 "Final series requires a distinct Docker image per independent trial")
     return manifest, trials, observations, complete, run_records

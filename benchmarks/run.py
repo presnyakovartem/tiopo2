@@ -3,6 +3,7 @@
 import argparse
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -80,6 +81,9 @@ def main():
             code = 1
 
     started = time.perf_counter()
+    # Dropped root capabilities do not grant access to a host user's 0755 bind mount.
+    # Match the owner on Linux/WSL, and keep Docker's default on Windows hosts.
+    user_args = ['--user', f'{os.getuid()}:{os.getgid()}'] if hasattr(os, 'getuid') else []
     base_ref = 'dentobase-lab3-base:' + run_id
     active_ref = None
     active_container = None
@@ -108,6 +112,7 @@ def main():
             raise RuntimeError(f'CPU {cpu} is unavailable; allowed: {environment["allowed_cpus"]}')
         manifest.update(cpu=cpu, environment=environment, configuration=dict(
             cpu_count=1, memory_bytes=536870912, network='none', read_only=True,
+            container_user=user_args[-1] if user_args else 'image-default',
             sizes=[1024, 16384], scenarios=['read', 'update', 'mixed'],
             implementations=['map', 'unordered_map'], logical_width=8,
             warmup_operations=2048, measurement_operations=8192, teardown_operations=256,
@@ -129,6 +134,7 @@ def main():
                 'docker', 'run', '--rm', '--name', active_container,
                 '--network', 'none', '--cpuset-cpus', str(cpu), '--cpus', '1',
                 '--memory', '512m', '--memory-swap', '512m', '--read-only',
+                *user_args,
                 '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
                 '--tmpfs', '/tmp:rw,nosuid,size=32m',
                 '-v', output.as_posix() + ':/results', record['image_id'],
@@ -165,6 +171,7 @@ def main():
             try:
                 manifest['report_generation_seconds'] = execute(['docker', 'run', '--rm', '--network', 'none', '--cpuset-cpus', str(manifest['cpu']),
                     '--memory', '512m', '--entrypoint', 'python3',
+                    *user_args,
                     '-v', output.as_posix() + ':/results', manifest['image_id'],
                     '/bench/report.py', '--input', '/results',
                     *(['--allow-partial'] if manifest['status'] != 'passed' else [])],
