@@ -444,8 +444,9 @@ int main(int argc, char** argv) {
         const auto cpuStart = std::clock();
         const auto harness = overhead();
         std::vector<Observation> observations;
-        for (std::size_t sizeIndex = 0; sizeIndex < 2; ++sizeIndex) {
-            const auto size = sizeIndex == 0 ? 1024u : 16384u;
+        constexpr std::array<std::size_t, 4> Sizes{1024, 16384, 50000, 100000};
+        for (std::size_t sizeIndex = 0; sizeIndex < Sizes.size(); ++sizeIndex) {
+            const auto size = Sizes[sizeIndex];
             for (std::size_t scenarioIndex = 0; scenarioIndex < 3; ++scenarioIndex) {
                 const auto scenario = static_cast<Scenario>(scenarioIndex);
                 const auto seed = args.seed + args.trial * 1009 + sizeIndex * 101 + scenarioIndex * 17;
