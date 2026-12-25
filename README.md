@@ -16,10 +16,18 @@ DentoBase — приложение для хранения и обработки
 | ЛР1: unit, покрытие, Allure | `bash tests/scripts/run_all.sh` | [tests/README.md](tests/README.md) |
 | ЛР2: Docker-стенд, integration, HTTP E2E | `python3 tests/lab2/run.py` | [tests/LAB2.md](tests/LAB2.md) |
 | ЛР3: микробенчмарки двух индексов | `python3 benchmarks/run.py` | [docs/LAB3.md](docs/LAB3.md) |
+| ЛР4: HTTP-нагрузка, ресурсы, Grafana | `python3 tests/lab4/run.py --profile full` | [docs/LAB4.md](docs/LAB4.md) |
 
 ЛР3 собирается отдельно от приложения: для запуска нужны Python 3 и Docker,
 PostgreSQL, Redis и Qt не требуются. Результаты всех работ сохраняются в
 `test-results/`, готовый unit Allure — в `test-reports/unit/`.
+
+ЛР4 использует настоящий HTTP-стенд с PostgreSQL/Redis и генератор k6.
+Все графики находятся в Grafana, временные ряды — в Prometheus; ссылка на
+дашборд выводится при запуске. Профиль `full` включает три стабильные серии
+по 10 минут, для короткой демонстрации есть `--profile defense`.
+Живые измерения пишутся в native-файловую систему WSL, а готовые отчёты
+после сценария копируются в `test-results/lab4/`.
 
 ## Первый запуск на другом ПК
 

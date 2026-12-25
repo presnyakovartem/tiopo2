@@ -1,0 +1,133 @@
+# Separate disposable stores. Only observability ports are published, on loopback.
+services:
+  postgres:
+    image: ${LAB4_POSTGRES_IMAGE:-postgres:15.15-bookworm}
+    cpuset: "${LAB4_DB_CPU:-1}"
+    cpus: 0.75
+    mem_limit: 384m
+    environment:
+      POSTGRES_DB: dentobase_lab2
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: lab4-only
+      DENTOBASE_RUN_ID: ${LAB4_ATTEMPT:?Run tests/lab4/run.py}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./database/functions.sql:/docker-entrypoint-initdb.d/02_functions.sql:ro
+      - ./database/triggers.sql:/docker-entrypoint-initdb.d/03_triggers.sql:ro
+      - ./database/roles.sql:/docker-entrypoint-initdb.d/04_roles.sql:ro
+      - ./tests/lab2/init_database.sh:/docker-entrypoint-initdb.d/05_lab2.sh:ro
+      - ./tests/lab2/seed.sql:/lab2/seed.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U postgres -d dentobase_lab2"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+    networks: [stand]
+  redis:
+    image: ${LAB4_REDIS_IMAGE:-redis:7.4.7-alpine}
+    cpuset: "${LAB4_DB_CPU:-1}"
+    cpus: 0.25
+    mem_limit: 64m
+    command: [redis-server, --save, "", --appendonly, "no"]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [stand]
+  app:
+    image: ${LAB4_APP_IMAGE:?Run tests/lab4/run.py}
+    cpuset: "${LAB4_APP_CPU:-0}"
+    cpus: 0.75
+    mem_limit: 256m
+    restart: on-failure:3
+    environment:
+      DENTOBASE_DB_CONN: "host=postgres port=5432 dbname=dentobase_lab2 user=postgres password=lab4-only sslmode=disable connect_timeout=5"
+      DENTOBASE_REDIS_HOST: redis
+      DENTOBASE_REDIS_PORT: "6379"
+      DENTOBASE_HTTP_HOST: "0.0.0.0"
+      DENTOBASE_HTTP_PORT: "8080"
+      DENTOBASE_HTTP_LOG_FILE: /artifacts/http.log
+    volumes:
+      - ${LAB4_CASE_HOST:?Run tests/lab4/run.py}:/artifacts
+    healthcheck:
+      test: [CMD, python3, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+    stop_grace_period: 15s
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    networks: [stand]
+  load:
+    image: ${LAB4_K6_IMAGE:-grafana/k6:2.3.0}
+    cpuset: "${LAB4_LOAD_CPUS:-2,3}"
+    cpus: 2
+    mem_limit: 2g
+    user: "${LAB4_UID:-1000}:${LAB4_GID:-1000}"
+    environment:
+      LAB4_SCENARIO_FILE: /config/scenario.json
+      K6_NO_USAGE_REPORT: "true"
+    command: [run, --out, json=/artifacts/k6.jsonl, /scripts/load.js]
+    volumes:
+      - ./tests/lab4/load.js:/scripts/load.js:ro
+      - ${LAB4_CASE_HOST:?Run tests/lab4/run.py}/scenario.json:/config/scenario.json:ro
+      - ${LAB4_CASE_HOST:?Run tests/lab4/run.py}:/artifacts
+    networks: [stand]
+  monitor:
+    image: ${LAB4_BASE_IMAGE:?Run tests/lab4/run.py}
+    cpuset: "${LAB4_MONITOR_CPU:-4}"
+    cpus: 1
+    mem_limit: 256m
+    entrypoint: [python3, /lab4/monitor.py]
+    environment:
+      LAB4_PROJECT: ${LAB4_PROJECT:?Run tests/lab4/run.py}
+      LAB4_ACTIVE_FILE: /artifacts/active.json
+      LAB4_ARTIFACTS: /artifacts
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${LAB4_ARTIFACTS_HOST:?Run tests/lab4/run.py}:/artifacts
+    networks: [telemetry]
+  prometheus:
+    image: ${LAB4_PROMETHEUS_IMAGE:-prom/prometheus:v3.17.0}
+    cpuset: "${LAB4_DASHBOARD_CPU:-5}"
+    cpus: 0.5
+    mem_limit: 512m
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=30d, --storage.tsdb.retention.size=1GB, --web.enable-admin-api]
+    volumes:
+      - ./tests/lab4/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - metrics:/prometheus
+    ports: ["127.0.0.1:${LAB4_PROMETHEUS_PORT:-9090}:9090"]
+    networks: [telemetry, ui]
+  grafana:
+    image: ${LAB4_GRAFANA_IMAGE:-grafana/grafana:13.3.0}
+    cpuset: "${LAB4_DASHBOARD_CPU:-5}"
+    cpus: 0.5
+    mem_limit: 768m
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: lab4-only
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/lab4.json
+    volumes:
+      - ./tests/lab4/grafana/provisioning/datasources.yaml:/etc/grafana/provisioning/datasources/lab4.yaml:ro
+      - ./tests/lab4/grafana/provisioning/dashboards.yaml:/etc/grafana/provisioning/dashboards/lab4.yaml:ro
+      - ./tests/lab4/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - dashboards:/var/lib/grafana
+    ports: ["127.0.0.1:${LAB4_GRAFANA_PORT:-3000}:3000"]
+    networks: [telemetry, ui]
+volumes:
+  pgdata:
+  metrics:
+  dashboards:
+networks:
+  stand: {internal: true}
+  telemetry: {internal: true}
+  ui: {}

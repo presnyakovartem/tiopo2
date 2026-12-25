@@ -1,0 +1,1665 @@
+{
+  "id": null,
+  "uid": "dentobase-lab4",
+  "title": "DentoBase — ЛР4 / нагрузка и ресурсы",
+  "tags": [
+    "dentobase",
+    "lab4",
+    "performance"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "refresh": "5s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m"
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "scenario",
+        "label": "Сценарий",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "lab4prom"
+        },
+        "definition": "label_values(lab4_http_requests_total, scenario)",
+        "query": {
+          "query": "label_values(lab4_http_requests_total, scenario)",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 1,
+        "multi": false,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "sort": 1
+      },
+      {
+        "name": "phase",
+        "label": "Фаза HTTP",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "lab4prom"
+        },
+        "definition": "label_values(lab4_http_requests_total{scenario=~\"$scenario\"}, phase)",
+        "query": {
+          "query": "label_values(lab4_http_requests_total{scenario=~\"$scenario\"}, phase)",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 1,
+        "multi": false,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "ЛР4 — реальные пользовательские сценарии",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Выберите **сценарий** и диапазон времени запуска. Тест: клиника → пациент → медкарта → снимок → заключение → ожидание. Авторизация в исходном HTTP API отсутствует. **Expected rejection** — предусмотренный отказ 400/404/409; **unexpected failure** — ошибка системы или неожиданное содержимое ответа. CPU 100% = одно логическое ядро; RAM = working set. Перцентили Grafana оценены по Prometheus histogram buckets, точные исходные перцентили доступны в JSON-отчёте. Утилизация и I/O — настоящие Docker cgroup counters; нулевой block I/O не означает отсутствия логических обращений к файлам."
+      }
+    },
+    {
+      "id": 2,
+      "title": "Валидные запросы p50",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.5, sum by (le) (increase(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range])))",
+          "legendFormat": "p50",
+          "range": false,
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Валидные запросы p75",
+      "type": "stat",
+      "gridPos": {
+        "x": 4,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.75, sum by (le) (increase(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range])))",
+          "legendFormat": "p75",
+          "range": false,
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Валидные запросы p90",
+      "type": "stat",
+      "gridPos": {
+        "x": 8,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.9, sum by (le) (increase(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range])))",
+          "legendFormat": "p90",
+          "range": false,
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Валидные запросы p95",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by (le) (increase(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range])))",
+          "legendFormat": "p95",
+          "range": false,
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Валидные запросы p99",
+      "type": "stat",
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.99, sum by (le) (increase(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range])))",
+          "legendFormat": "p99",
+          "range": false,
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Неожиданные отказы, %",
+      "type": "stat",
+      "gridPos": {
+        "x": 20,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "100 * (sum(increase(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"unexpected_failure\"}[$__range])) or vector(0)) / sum(increase(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}[$__range]))",
+          "legendFormat": "errors",
+          "range": false,
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Задержки во времени: p50 / p75 / p90 / p95 / p99",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[10s])))",
+          "legendFormat": "p50",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.75, sum by (le) (rate(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[10s])))",
+          "legendFormat": "p75",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.9, sum by (le) (rate(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[10s])))",
+          "legendFormat": "p90",
+          "range": true,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[10s])))",
+          "legendFormat": "p95",
+          "range": true,
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[10s])))",
+          "legendFormat": "p99",
+          "range": true,
+          "refId": "E"
+        }
+      ],
+      "description": "Оценки по 10-секундному окну, только успешно обработанные валидные запросы. Время включает TCP connect и очередь.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "min",
+            "max",
+            "median"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "Пропускная способность HTTP, RPS",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "sum(rate(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[5s])) or vector(0)",
+          "legendFormat": "success",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "sum(rate(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"expected_rejection\"}[5s])) or vector(0)",
+          "legendFormat": "expected_rejection",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "sum(rate(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"unexpected_failure\"}[5s])) or vector(0)",
+          "legendFormat": "unexpected_failure",
+          "range": true,
+          "refId": "C"
+        }
+      ],
+      "description": "Категории ответов разделены. Ожидаемые 4xx не считаются отказом системы.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "min",
+            "max",
+            "median"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Виртуальные пользователи",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "lab4_vus{scenario=~\"$scenario\"}",
+          "legendFormat": "{{scenario}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "min",
+            "max",
+            "median"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "Завершённые пользовательские сценарии / сек",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 17,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "sum by (outcome) (rate(lab4_journeys_total{scenario=~\"$scenario\"}[5s]))",
+          "legendFormat": "{{outcome}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "min",
+            "max",
+            "median"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "p95 задержки по типу результата",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by (le,outcome) (rate(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}[10s])))",
+          "legendFormat": "{{outcome}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "min",
+            "max",
+            "median"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "Фазы нагрузки",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "lab4_phase_info{scenario=~\"$scenario\"}",
+          "legendFormat": "{{scenario}} — {{phase}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "description": "Границы определены теми же stages, что использует k6; после завершения нагрузки показан cooldown.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "min",
+            "max",
+            "median"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "title": "Гистограмма задержек валидных запросов",
+      "type": "bargauge",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "sum by (le) (increase(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range]))",
+          "legendFormat": "{{le}} s",
+          "range": false,
+          "refId": "A",
+          "instant": true,
+          "format": "heatmap"
+        }
+      ],
+      "description": "Prometheus Format=Heatmap преобразует накопленные buckets в отдельные интервалы. Метка — верхняя граница интервала в секундах.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 15,
+      "title": "Распределение задержек — доля запросов ≤ границы",
+      "type": "bargauge",
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum by (le) (increase(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range])) / scalar(sum(increase(lab4_http_request_duration_seconds_count{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range])))",
+          "legendFormat": "≤ {{le}} s",
+          "range": false,
+          "refId": "A",
+          "instant": true,
+          "format": "time_series"
+        }
+      ],
+      "description": "Накопленное эмпирическое распределение по фиксированным границам histogram. Включает +Inf=100%.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 16,
+      "title": "Распределение задержек во времени",
+      "type": "heatmap",
+      "gridPos": {
+        "x": 0,
+        "y": 42,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "sum by (le) (rate(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[5s]))",
+          "legendFormat": "{{le}}",
+          "range": true,
+          "refId": "A",
+          "format": "heatmap"
+        }
+      ],
+      "description": "Ось Y — задержка, цвет — число запросов/сек в интервале. Данные подготовлены Prometheus datasource в heatmap формате.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "calculate": false,
+        "cellGap": 1,
+        "color": {
+          "mode": "scheme",
+          "scheme": "Oranges",
+          "scale": "linear",
+          "steps": 128
+        },
+        "legend": {
+          "show": true
+        },
+        "tooltip": {
+          "show": true,
+          "mode": "single"
+        },
+        "yAxis": {
+          "unit": "s",
+          "axisPlacement": "left"
+        },
+        "filterValues": {
+          "le": 0
+        },
+        "showValue": "never"
+      }
+    },
+    {
+      "id": 17,
+      "title": "CPU компонентов — % одного ядра",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 52,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "lab4_component_cpu_percent{scenario=~\"$scenario\"}",
+          "legendFormat": "{{scenario}} / {{component}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "description": "Легенда показывает min/max/median отображаемых точек. Первый интервал без baseline не выводится.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "min",
+            "max",
+            "median"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "title": "RAM компонентов — working set",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 52,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "lab4_component_memory_bytes{scenario=~\"$scenario\"}",
+          "legendFormat": "{{scenario}} / {{component}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "description": "Docker memory usage минус inactive_file. Точные min/max/median исходных секундных выборок сохраняются в JSON.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "min",
+            "max",
+            "median"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "title": "Чтение с блочных устройств",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 62,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "rate(lab4_component_block_read_bytes_total{scenario=~\"$scenario\"}[5s])",
+          "legendFormat": "{{scenario}} / {{component}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "description": "Физические cgroup block I/O counters. tmpfs и page cache могут не давать block I/O.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "min",
+            "max",
+            "median"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "title": "Запись на блочные устройства",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 62,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "rate(lab4_component_block_write_bytes_total{scenario=~\"$scenario\"}[5s])",
+          "legendFormat": "{{scenario}} / {{component}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "min",
+            "max",
+            "median"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "title": "Сеть — получено",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 70,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "rate(lab4_component_network_receive_bytes_total{scenario=~\"$scenario\"}[5s])",
+          "legendFormat": "{{scenario}} / {{component}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "min",
+            "max",
+            "median"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "title": "Сеть — отправлено",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 70,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "rate(lab4_component_network_transmit_bytes_total{scenario=~\"$scenario\"}[5s])",
+          "legendFormat": "{{scenario}} / {{component}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "min",
+            "max",
+            "median"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "title": "RPS: min / median / p95 / p99 / max",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 78,
+        "w": 16,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "min_over_time((sum(rate(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}[5s])))[$__range:5s])",
+          "legendFormat": "min",
+          "range": false,
+          "refId": "A",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "quantile_over_time(0.5, (sum(rate(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}[5s])))[$__range:5s])",
+          "legendFormat": "median",
+          "range": false,
+          "refId": "B",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "quantile_over_time(0.95, (sum(rate(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}[5s])))[$__range:5s])",
+          "legendFormat": "p95",
+          "range": false,
+          "refId": "C",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "quantile_over_time(0.99, (sum(rate(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}[5s])))[$__range:5s])",
+          "legendFormat": "p99",
+          "range": false,
+          "refId": "D",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "max_over_time((sum(rate(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}[5s])))[$__range:5s])",
+          "legendFormat": "max",
+          "range": false,
+          "refId": "E",
+          "instant": true
+        }
+      ],
+      "description": "Статистика по 5-секундной оценке HTTP RPS. JSON-отчёт дополнительно содержит точные RPS по секундным интервалам.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 24,
+      "title": "Ошибки сбора телеметрии",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 16,
+        "y": 78,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "lab4_collection_errors_total",
+          "legendFormat": "{{source}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "description": "Проверка исправности инструментов; ошибки Docker API или k6 JSON не следует принимать за нулевую нагрузку.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "min",
+            "max",
+            "median"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "title": "Запросы в процессе или прерванные",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 85,
+        "w": 24,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lab4prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab4prom"
+          },
+          "editorMode": "code",
+          "expr": "clamp_min(sum(lab4_http_attempts_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}) - (sum(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}) or vector(0)), 0)",
+          "legendFormat": "Начаты, но ответ ещё не записан",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "description": "Во время нагрузки разность включает выполняемые запросы. После остановки k6 и дочитывания JSONL остаток означает прерванные HTTP-попытки. Им не приписывается выдуманная задержка.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "min",
+            "max",
+            "median"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    }
+  ]
+}

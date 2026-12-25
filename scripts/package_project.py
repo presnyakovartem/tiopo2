@@ -9,7 +9,7 @@ import zipfile
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SOURCE_DIRS = ("src", "tests", "benchmarks", "scripts", "database", "config", "docs", "logs", ".github")
 ROOT_FILES = ("README.md", "FIRST_RUN.md", "CMakeLists.txt", "docker-compose.yml",
-              "compose.lab2.yml", ".dockerignore", ".gitignore", ".gitattributes")
+              "compose.lab2.yml", "compose.lab4.yml", ".dockerignore", ".gitignore", ".gitattributes")
 
 
 def source_files():

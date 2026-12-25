@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "defaults": {
+    "seed": 2026,
+    "image_bytes": 8192,
+    "think_min_seconds": 0.2,
+    "think_max_seconds": 0.6,
+    "request_timeout_seconds": 3,
+    "graceful_stop_seconds": 5,
+    "graceful_ramp_down_seconds": 5,
+    "slo_p95_ms": 500,
+    "max_unexpected_error_rate": 0.01
+  },
+  "profiles": {
+    "smoke": {
+      "ramp": {"start_vus": 1, "error_percent": 0, "stages": [
+        {"phase": "warmup", "role": "warmup", "duration_seconds": 3, "target": 1},
+        {"phase": "ramp_005", "role": "transition", "duration_seconds": 1, "target": 5},
+        {"phase": "step_005", "role": "measure", "duration_seconds": 2, "target": 5},
+        {"phase": "ramp_025", "role": "transition", "duration_seconds": 1, "target": 25},
+        {"phase": "step_025", "role": "measure", "duration_seconds": 2, "target": 25},
+        {"phase": "ramp_050", "role": "transition", "duration_seconds": 1, "target": 50},
+        {"phase": "step_050", "role": "measure", "duration_seconds": 2, "target": 50},
+        {"phase": "ramp_100", "role": "transition", "duration_seconds": 1, "target": 100},
+        {"phase": "step_100", "role": "measure", "duration_seconds": 2, "target": 100},
+        {"phase": "cooldown", "role": "cooldown", "duration_seconds": 2, "target": 0}
+      ]},
+      "stress": {"start_vus": 2, "error_percent": 0, "stages": [
+        {"phase": "warmup", "role": "warmup", "duration_seconds": 3, "target": 2},
+        {"phase": "normal", "role": "normal", "duration_seconds": 5, "target": 2},
+        {"phase": "overload_ramp", "role": "transition", "duration_seconds": 1, "target": 200},
+        {"phase": "overload", "role": "overload", "duration_seconds": 10, "target": 200},
+        {"phase": "recovery_drop", "role": "transition", "duration_seconds": 1, "target": 2},
+        {"phase": "recovery", "role": "recovery", "duration_seconds": 15, "target": 2},
+        {"phase": "cooldown", "role": "cooldown", "duration_seconds": 2, "target": 0}
+      ]},
+      "soak": {"start_vus": 2, "error_percent": 0, "stages": [
+        {"phase": "warmup", "role": "warmup", "duration_seconds": 3, "target": 2},
+        {"phase": "steady", "role": "measure", "duration_seconds": 15, "target": 2},
+        {"phase": "cooldown", "role": "cooldown", "duration_seconds": 2, "target": 0}
+      ]},
+      "soak10": {"start_vus": 2, "error_percent": 10, "stages": [
+        {"phase": "warmup", "role": "warmup", "duration_seconds": 3, "target": 2},
+        {"phase": "steady", "role": "measure", "duration_seconds": 15, "target": 2},
+        {"phase": "cooldown", "role": "cooldown", "duration_seconds": 2, "target": 0}
+      ]},
+      "soak20": {"start_vus": 2, "error_percent": 20, "stages": [
+        {"phase": "warmup", "role": "warmup", "duration_seconds": 3, "target": 2},
+        {"phase": "steady", "role": "measure", "duration_seconds": 15, "target": 2},
+        {"phase": "cooldown", "role": "cooldown", "duration_seconds": 2, "target": 0}
+      ]}
+    },
+    "defense": {
+      "ramp": {"start_vus": 1, "error_percent": 0, "stages": [
+        {"phase": "warmup", "role": "warmup", "duration_seconds": 5, "target": 1},
+        {"phase": "step_001", "role": "measure", "duration_seconds": 6, "target": 1},
+        {"phase": "ramp_005", "role": "transition", "duration_seconds": 1, "target": 5},
+        {"phase": "step_005", "role": "measure", "duration_seconds": 6, "target": 5},
+        {"phase": "ramp_010", "role": "transition", "duration_seconds": 1, "target": 10},
+        {"phase": "step_010", "role": "measure", "duration_seconds": 6, "target": 10},
+        {"phase": "ramp_025", "role": "transition", "duration_seconds": 1, "target": 25},
+        {"phase": "step_025", "role": "measure", "duration_seconds": 6, "target": 25},
+        {"phase": "ramp_050", "role": "transition", "duration_seconds": 1, "target": 50},
+        {"phase": "step_050", "role": "measure", "duration_seconds": 6, "target": 50},
+        {"phase": "ramp_100", "role": "transition", "duration_seconds": 1, "target": 100},
+        {"phase": "step_100", "role": "measure", "duration_seconds": 6, "target": 100},
+        {"phase": "ramp_200", "role": "transition", "duration_seconds": 1, "target": 200},
+        {"phase": "step_200", "role": "measure", "duration_seconds": 6, "target": 200},
+        {"phase": "cooldown", "role": "cooldown", "duration_seconds": 3, "target": 0}
+      ]},
+      "stress": {"start_vus": 5, "error_percent": 0, "stages": [
+        {"phase": "warmup", "role": "warmup", "duration_seconds": 5, "target": 5},
+        {"phase": "normal", "role": "normal", "duration_seconds": 10, "target": 5},
+        {"phase": "overload_ramp", "role": "transition", "duration_seconds": 2, "target": 400},
+        {"phase": "overload", "role": "overload", "duration_seconds": 20, "target": 400},
+        {"phase": "recovery_drop", "role": "transition", "duration_seconds": 2, "target": 5},
+        {"phase": "recovery", "role": "recovery", "duration_seconds": 30, "target": 5},
+        {"phase": "cooldown", "role": "cooldown", "duration_seconds": 3, "target": 0}
+      ]},
+      "soak": {"start_vus": 5, "error_percent": 0, "stages": [
+        {"phase": "warmup", "role": "warmup", "duration_seconds": 5, "target": 5},
+        {"phase": "steady", "role": "measure", "duration_seconds": 60, "target": 5},
+        {"phase": "cooldown", "role": "cooldown", "duration_seconds": 3, "target": 0}
+      ]},
+      "soak10": {"start_vus": 5, "error_percent": 10, "stages": [
+        {"phase": "warmup", "role": "warmup", "duration_seconds": 5, "target": 5},
+        {"phase": "steady", "role": "measure", "duration_seconds": 60, "target": 5},
+        {"phase": "cooldown", "role": "cooldown", "duration_seconds": 3, "target": 0}
+      ]},
+      "soak20": {"start_vus": 5, "error_percent": 20, "stages": [
+        {"phase": "warmup", "role": "warmup", "duration_seconds": 5, "target": 5},
+        {"phase": "steady", "role": "measure", "duration_seconds": 60, "target": 5},
+        {"phase": "cooldown", "role": "cooldown", "duration_seconds": 3, "target": 0}
+      ]}
+    },
+    "full": {
+      "ramp": {"start_vus": 1, "error_percent": 0, "stages": [
+        {"phase": "warmup", "role": "warmup", "duration_seconds": 10, "target": 1},
+        {"phase": "step_001", "role": "measure", "duration_seconds": 15, "target": 1},
+        {"phase": "ramp_005", "role": "transition", "duration_seconds": 3, "target": 5},
+        {"phase": "step_005", "role": "measure", "duration_seconds": 15, "target": 5},
+        {"phase": "ramp_010", "role": "transition", "duration_seconds": 3, "target": 10},
+        {"phase": "step_010", "role": "measure", "duration_seconds": 15, "target": 10},
+        {"phase": "ramp_025", "role": "transition", "duration_seconds": 3, "target": 25},
+        {"phase": "step_025", "role": "measure", "duration_seconds": 15, "target": 25},
+        {"phase": "ramp_050", "role": "transition", "duration_seconds": 3, "target": 50},
+        {"phase": "step_050", "role": "measure", "duration_seconds": 15, "target": 50},
+        {"phase": "ramp_100", "role": "transition", "duration_seconds": 3, "target": 100},
+        {"phase": "step_100", "role": "measure", "duration_seconds": 15, "target": 100},
+        {"phase": "ramp_200", "role": "transition", "duration_seconds": 3, "target": 200},
+        {"phase": "step_200", "role": "measure", "duration_seconds": 15, "target": 200},
+        {"phase": "ramp_400", "role": "transition", "duration_seconds": 3, "target": 400},
+        {"phase": "step_400", "role": "measure", "duration_seconds": 15, "target": 400},
+        {"phase": "ramp_800", "role": "transition", "duration_seconds": 3, "target": 800},
+        {"phase": "step_800", "role": "measure", "duration_seconds": 15, "target": 800},
+        {"phase": "ramp_1600", "role": "transition", "duration_seconds": 3, "target": 1600},
+        {"phase": "step_1600", "role": "measure", "duration_seconds": 15, "target": 1600},
+        {"phase": "cooldown", "role": "cooldown", "duration_seconds": 5, "target": 0}
+      ]},
+      "stress": {"start_vus": 8, "error_percent": 0, "stages": [
+        {"phase": "warmup", "role": "warmup", "duration_seconds": 10, "target": 8},
+        {"phase": "normal", "role": "normal", "duration_seconds": 20, "target": 8},
+        {"phase": "overload_ramp", "role": "transition", "duration_seconds": 5, "target": 1600},
+        {"phase": "overload", "role": "overload", "duration_seconds": 45, "target": 1600},
+        {"phase": "recovery_drop", "role": "transition", "duration_seconds": 3, "target": 8},
+        {"phase": "recovery", "role": "recovery", "duration_seconds": 90, "target": 8},
+        {"phase": "cooldown", "role": "cooldown", "duration_seconds": 5, "target": 0}
+      ]},
+      "soak": {"start_vus": 8, "error_percent": 0, "stages": [
+        {"phase": "warmup", "role": "warmup", "duration_seconds": 15, "target": 8},
+        {"phase": "steady", "role": "measure", "duration_seconds": 600, "target": 8},
+        {"phase": "cooldown", "role": "cooldown", "duration_seconds": 5, "target": 0}
+      ]},
+      "soak10": {"start_vus": 8, "error_percent": 10, "stages": [
+        {"phase": "warmup", "role": "warmup", "duration_seconds": 15, "target": 8},
+        {"phase": "steady", "role": "measure", "duration_seconds": 600, "target": 8},
+        {"phase": "cooldown", "role": "cooldown", "duration_seconds": 5, "target": 0}
+      ]},
+      "soak20": {"start_vus": 8, "error_percent": 20, "stages": [
+        {"phase": "warmup", "role": "warmup", "duration_seconds": 15, "target": 8},
+        {"phase": "steady", "role": "measure", "duration_seconds": 600, "target": 8},
+        {"phase": "cooldown", "role": "cooldown", "duration_seconds": 5, "target": 0}
+      ]}
+    }
+  }
+}
