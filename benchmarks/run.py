@@ -13,6 +13,11 @@ import time
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
+SIZES = (1024, 16384, 50000, 100000)
+SCENARIOS = ('read', 'update', 'mixed')
+IMPLEMENTATIONS = ('map', 'unordered_map')
+EXPECTED_CASES = {(implementation, scenario, size) for implementation in IMPLEMENTATIONS
+                  for scenario in SCENARIOS for size in SIZES}
 
 
 def now():
@@ -113,8 +118,8 @@ def main():
         manifest.update(cpu=cpu, environment=environment, configuration=dict(
             cpu_count=1, memory_bytes=536870912, network='none', read_only=True,
             container_user=user_args[-1] if user_args else 'image-default',
-            sizes=[1024, 16384], scenarios=['read', 'update', 'mixed'],
-            implementations=['map', 'unordered_map'], logical_width=8,
+            sizes=SIZES, scenarios=SCENARIOS,
+            implementations=IMPLEMENTATIONS, logical_width=8,
             warmup_operations=2048, measurement_operations=8192, teardown_operations=256,
             sampling_stride=64,
             image_policy='A distinct image per trial; only identity labels differ from the pinned base'))
@@ -143,8 +148,11 @@ def main():
             active_container = None
             result = json.loads((output / filename).read_text())
             observations = result.get('observations', [])
-            if result.get('trial') != trial or len(observations) != 12 or not all(x.get('correct') for x in observations):
-                raise RuntimeError(f'Incorrect or incomplete trial {trial}')
+            case_keys = {(x.get('implementation'), x.get('scenario'), x.get('size')) for x in observations}
+            if (result.get('trial') != trial or len(observations) != len(EXPECTED_CASES)
+                    or case_keys != EXPECTED_CASES or not all(x.get('correct') for x in observations)):
+                raise RuntimeError(f'Incorrect or incomplete trial {trial}: expected {len(EXPECTED_CASES)} cases '
+                                   f'for sizes {SIZES}; rebuild without --no-build if the image is outdated')
             manifest['runs'].append(record)
             save()
             execute(['docker', 'image', 'rm', active_ref], logs / f'image-cleanup-{trial:04d}.log')

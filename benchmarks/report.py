@@ -16,19 +16,36 @@ import sys
 
 IMPLEMENTATIONS = ("map", "unordered_map")
 SCENARIOS = ("read", "update", "mixed")
-SIZES = (1024, 16384)
+SUPPORTED_SIZES = (1024, 16384, 50000, 100000)
+LEGACY_SIZES = (1024, 16384)
 PHASES = ("warmup", "measurement", "teardown")
 PERCENTILES = (0.5, 0.75, 0.9, 0.95, 0.99)
 LABELS = {"map": "std::map", "unordered_map": "std::unordered_map",
           "read": "Чтение", "update": "Обновление", "mixed": "80% чтения / 20% обновления"}
 COLORS = {"map": "#3155b9", "unordered_map": "#be4a19"}
-EXPECTED_CASES = {(implementation, scenario, size) for implementation in IMPLEMENTATIONS
-                  for scenario in SCENARIOS for size in SIZES}
 
 
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def sizes_from_manifest(manifest):
+    configuration = manifest.get("configuration", {})
+    require(isinstance(configuration, dict), "manifest.configuration must be an object")
+    sizes = configuration.get("sizes", LEGACY_SIZES)
+    require(isinstance(sizes, (list, tuple)) and bool(sizes),
+            "manifest.configuration.sizes must be a nonempty list")
+    require(all(isinstance(size, int) and not isinstance(size, bool)
+                and size in SUPPORTED_SIZES for size in sizes),
+            f"manifest.configuration.sizes must contain supported sizes: {SUPPORTED_SIZES}")
+    require(len(set(sizes)) == len(sizes), "manifest.configuration.sizes contains duplicates")
+    return tuple(sorted(sizes))
+
+
+def case_keys(sizes):
+    return {(implementation, scenario, size) for implementation in IMPLEMENTATIONS
+            for scenario in SCENARIOS for size in sizes}
 
 
 def number(value, context, *, positive=False):
@@ -68,6 +85,9 @@ def paired_comparison(map_values, hash_values, seed):
 def load_trials(directory, allow_partial):
     manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
     require(manifest.get("schema_version") == 1, "Unsupported manifest schema")
+    sizes = sizes_from_manifest(manifest)
+    expected_cases = case_keys(sizes)
+    case_count = len(expected_cases)
     expected = manifest.get("trials")
     require(isinstance(expected, int) and expected > 0, "manifest.trials must be positive")
     records = manifest.get("runs", [])
@@ -122,7 +142,7 @@ def load_trials(directory, allow_partial):
         order_indices = set()
         for observation in trial.get("observations", []):
             key = (observation.get("implementation"), observation.get("scenario"), observation.get("size"))
-            require(key in EXPECTED_CASES and key not in seen_cases,
+            require(key in expected_cases and key not in seen_cases,
                     f"{path.name}: unexpected or duplicate case {key}")
             seen_cases.add(key)
             order = observation.get("order_index")
@@ -187,8 +207,9 @@ def load_trials(directory, allow_partial):
                                mean_ns_per_op=observation["phases"]["measurement"]["elapsed_ns"]
                                / phases["measurement"])
             observations.append(observation)
-        require(seen_cases == EXPECTED_CASES, f"{path.name}: expected all 12 cases")
-        require(order_indices == set(range(12)), f"{path.name}: observation order must be 0..11")
+        require(seen_cases == expected_cases, f"{path.name}: expected all {case_count} cases")
+        require(order_indices == set(range(case_count)),
+                f"{path.name}: observation order must be 0..{case_count - 1}")
         trials.append(trial)
     require(bool(trials), "No trial-*.json files found")
     trials.sort(key=lambda trial: trial["trial"])
@@ -205,7 +226,7 @@ def load_trials(directory, allow_partial):
     return manifest, trials, observations, complete, run_records
 
 
-def make_charts(directory, groups, trials):
+def make_charts(directory, groups, trials, sizes):
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -225,7 +246,7 @@ def make_charts(directory, groups, trials):
     for trial in sorted(trials, key=lambda item: item["trial"]):
         trial_offsets[trial["trial"]] = cumulative_ns
         cumulative_ns += trial["wall_time_ns"]
-    for size in SIZES:
+    for size in sizes:
         for scenario in SCENARIOS:
             pair = {implementation: groups[(implementation, scenario, size)] for implementation in IMPLEMENTATIONS}
             values = {implementation: [sample["elapsed_ns"] for row in pair[implementation]
@@ -306,14 +327,17 @@ def format_number(value):
 
 
 def write_report(directory, manifest, trials, observations, complete, run_records):
+    sizes = sizes_from_manifest(manifest)
+    expected_cases = case_keys(sizes)
+    case_count = len(expected_cases)
     groups = {key: sorted([row for row in observations if
                           (row["implementation"], row["scenario"], row["size"]) == key],
-                         key=lambda row: row["trial"]) for key in EXPECTED_CASES}
+                         key=lambda row: row["trial"]) for key in expected_cases}
     summaries = {key: describe([row["mean_ns_per_op"] for row in rows]) for key, rows in groups.items()}
     sampled_summaries = {key: describe([sample["elapsed_ns"] for row in rows
                                        for sample in row["latency_samples"]]) for key, rows in groups.items()}
     comparisons = []
-    for index, (size, scenario) in enumerate((size, scenario) for size in SIZES for scenario in SCENARIOS):
+    for index, (size, scenario) in enumerate((size, scenario) for size in sizes for scenario in SCENARIOS):
         comparisons.append(dict(size=size, scenario=scenario, **paired_comparison(
             [row["mean_ns_per_op"] for row in groups[("map", scenario, size)]],
             [row["mean_ns_per_op"] for row in groups[("unordered_map", scenario, size)]], 2026 + index)))
@@ -336,7 +360,7 @@ def write_report(directory, manifest, trials, observations, complete, run_record
                 "subtracted_from_results": False}
     summary = {"schema_version": 1, "report_status": "complete" if complete else "partial_smoke",
                "run_id": manifest.get("run_id"), "independent_trials": len(trials),
-               "expected_trials": manifest["trials"], "cases_per_trial": 12,
+               "expected_trials": manifest["trials"], "sizes": list(sizes), "cases_per_trial": case_count,
                "logical_operation_key_accesses": 8,
                "distribution_unit": "sparsely sampled individual logical operations, including their timer pair",
                "statistical_independence_unit": "one fresh container / benchmark process per trial",
@@ -359,7 +383,7 @@ def write_report(directory, manifest, trials, observations, complete, run_record
                    "above_50_ms": sum(sample["elapsed_ns"] > 50000000 for row in observations
                                       for sample in row["latency_samples"])},
                "all_correct": all(row["correct"] for row in observations)}
-    figures = make_charts(directory, groups, trials)
+    figures = make_charts(directory, groups, trials, sizes)
     (directory / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     with (directory / "observations.csv").open("w", encoding="utf-8", newline="") as stream:
         fields = ["trial", "implementation", "scenario", "size", "order_index", "mean_ns_per_op",
@@ -379,7 +403,7 @@ def write_report(directory, manifest, trials, observations, complete, run_record
                 writer.writerow({**{field: row[field] for field in fields if field in row}, **sample})
     esc = lambda value: html.escape(str(value), quote=True)
     heading = "Микробенчмарки индекса пациентов: map и unordered_map"
-    status = (f"Полная серия: {len(trials)} независимых прогонов, 12 случаев в каждом"
+    status = (f"Полная серия: {len(trials)} независимых прогонов, {case_count} случаев в каждом"
               if complete else f"НЕПОЛНЫЙ SMOKE-ОТЧЁТ: {len(trials)} прогонов; для ЛР3 нужны минимум 100")
     content = ["<!doctype html><html lang='ru'><meta charset='utf-8'>",
                "<meta name='viewport' content='width=device-width,initial-scale=1'>",
@@ -421,7 +445,7 @@ def write_report(directory, manifest, trials, observations, complete, run_record
                "промежутки сборки образов и запуска Docker; полная длительность серии "
                "приведена отдельно ниже.</p>",
                "<nav>" + " ".join(f"<a href='#{scenario}-{size}'>{esc(LABELS[scenario])}, {size}</a>"
-                                   for size in SIZES for scenario in SCENARIOS) + "</nav>"]
+                                   for size in sizes for scenario in SCENARIOS) + "</nav>"]
     content.append("<h2>Парное сравнение</h2><p>Для каждого прогона вычислено время map / время unordered_map. "
                    "Значение выше 1 означает преимущество unordered_map; ниже 1 — map. "
                    "Показана медиана парных отношений и 95% bootstrap-интервал медианы "
@@ -435,7 +459,7 @@ def write_report(directory, manifest, trials, observations, complete, run_record
                        f"<td>{comparison['paired_trials']}</td><td>{comparison['median_ratio']:.3f}×</td>"
                        f"<td>[{low:.3f}; {high:.3f}]</td></tr>")
     content.append("</tbody></table></div>")
-    for size in SIZES:
+    for size in sizes:
         for scenario in SCENARIOS:
             content.append(f"<section id='{scenario}-{size}'><h2>{esc(LABELS[scenario])}: {size} записей</h2>"
                            "<h3>Выборка отдельных операций, включая пару чтений часов</h3>"
