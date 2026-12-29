@@ -62,6 +62,18 @@ std::string text(const Json& value, const char* name) {
     return result;
 }
 
+std::string bearer(const httplib::Request& request) {
+    const auto value = request.get_header_value("Authorization");
+    if (value.size() < 8 || value.size() > 263) return {};
+    auto scheme = value.substr(0, 7);
+    std::transform(scheme.begin(), scheme.end(), scheme.begin(),
+        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    if (scheme != "bearer ") return {};
+    const auto token = value.substr(7);
+    if (token.find_first_of(" \t\r\n") != std::string::npos) return {};
+    return token;
+}
+
 int hexDigit(unsigned char c) {
     if (c >= '0' && c <= '9') return c - '0';
     if (c >= 'a' && c <= 'f') return c - 'a' + 10;
@@ -219,8 +231,9 @@ bool missingResource(const std::string& message) {
 }
 } // namespace
 
-HttpApi::HttpApi(IApplicationService& application, std::shared_ptr<Logger> logger)
-    : application(application), logger(std::move(logger)) {
+HttpApi::HttpApi(IApplicationService& application, std::shared_ptr<Logger> logger,
+                 std::shared_ptr<dentobase::auth::AuthService> authentication)
+    : application(application), logger(std::move(logger)), authentication(std::move(authentication)) {
     // pqxx::connection and hiredis redisContext are shared by the existing
     // application graph; one HTTP worker prevents concurrent use of either.
     server.new_task_queue = [] { return new httplib::ThreadPool(1); };
@@ -329,16 +342,77 @@ HttpApi::HttpApi(IApplicationService& application, std::shared_ptr<Logger> logge
     route("GET", R"(/api/diagnoses/([^/]+))", [&](const httplib::Request& request) {
         return diagnosis(application.getDiagnosis(routeId(request)));
     });
+    if (this->authentication) authRoutes();
 }
 
-void HttpApi::route(const std::string& method, const std::string& path, Handler action) {
-    auto handler = [this, method, action = std::move(action)](const httplib::Request& request, httplib::Response& response) {
+void HttpApi::authRoutes() {
+    route("POST", "/auth/login", [&](const httplib::Request& request) {
+        const auto value = body(request, {"email", "password"});
+        return authentication->login(text(value, "email"), text(value, "password"));
+    }, 200);
+    route("POST", "/auth/verify", [&](const httplib::Request& request) {
+        const auto value = body(request, {"challengeId", "code"});
+        return authentication->verifyOtp(text(value, "challengeId"), text(value, "code"));
+    }, 200);
+    route("POST", "/auth/recovery", [&](const httplib::Request& request) {
+        const auto value = body(request, {"email"});
+        return authentication->recover(text(value, "email"));
+    }, 202);
+    route("POST", "/auth/reset", [&](const httplib::Request& request) {
+        const auto value = body(request, {"challengeId", "code", "newPassword"});
+        return authentication->resetPassword(text(value, "challengeId"),
+            text(value, "code"), text(value, "newPassword"));
+    }, 200);
+    route("POST", "/auth/change-password", [&](const httplib::Request& request) {
+        const auto value = body(request, {"currentPassword", "newPassword"});
+        return authentication->changePassword(bearer(request),
+            text(value, "currentPassword"), text(value, "newPassword"));
+    }, 200);
+    route("POST", "/auth/logout", [&](const httplib::Request& request) {
+        return authentication->logout(bearer(request));
+    }, 200);
+    route("GET", "/auth/me", [&](const httplib::Request& request) {
+        return authentication->me(bearer(request));
+    }, 200);
+    route("POST", "/auth/users", [&](const httplib::Request& request) {
+        const auto actor = authentication->authenticate(bearer(request));
+        const auto value = body(request, {"email", "password", "passwordAgeDays"});
+        if (value.contains("passwordAgeDays") && !value["passwordAgeDays"].is_number_integer()) {
+            throw RequestError("passwordAgeDays must be an integer");
+        }
+        return authentication->createUser(actor, text(value, "email"), text(value, "password"),
+            value.value("passwordAgeDays", 0));
+    }, 201);
+    route("DELETE", R"(/auth/users/([^/]+))", [&](const httplib::Request& request) {
+        return authentication->deleteUser(authentication->authenticate(bearer(request)), routeId(request).value);
+    }, 204);
+}
+
+void HttpApi::route(const std::string& method, const std::string& path, Handler action, int successStatus) {
+    auto handler = [this, method, successStatus, action = std::move(action)](const httplib::Request& request, httplib::Response& response) {
         try {
+            if (request.path.rfind("/auth/", 0) == 0 && request.body.size() > 16384) {
+                throw RequestError("Authentication payload is too large");
+            }
+            if (authentication && request.path.rfind("/api/", 0) == 0) {
+                const auto principal = authentication->authenticate(bearer(request));
+                if (principal.passwordChangeRequired) {
+                    throw dentobase::auth::AuthError(403, "password_change_required",
+                        "Change the expired password before using the application");
+                }
+            }
             const auto result = action(request);
-            respond(response, method == "POST" ? 201 : 200, result);
+            const int status = successStatus ? successStatus : method == "POST" ? 201 : 200;
+            if (status == 204) {
+                response.status = 204;
+                response.set_header("Cache-Control", "no-store");
+            } else respond(response, status, result);
             if (method == "POST" && result.contains("id")) {
                 response.set_header("Location", request.path + "/" + result.at("id").get<std::string>());
             }
+        } catch (const dentobase::auth::AuthError& exception) {
+            error(response, exception.status(), exception.code(), exception.what());
+            if (exception.status() == 401) response.set_header("WWW-Authenticate", "Bearer");
         } catch (const RequestError& exception) {
             error(response, 400, "invalid_request", exception.what());
         } catch (const Json::exception&) {
@@ -361,6 +435,7 @@ void HttpApi::route(const std::string& method, const std::string& path, Handler 
         logger->info("HTTP " + request.method + " " + request.path + " -> " + std::to_string(response.status));
     };
     if (method == "POST") server.Post(path, std::move(handler));
+    else if (method == "DELETE") server.Delete(path, std::move(handler));
     else server.Get(path, std::move(handler));
 }
 

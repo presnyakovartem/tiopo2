@@ -17,6 +17,9 @@ DentoBase — приложение для хранения и обработки
 | ЛР2: Docker-стенд, integration, HTTP E2E | `python3 tests/lab2/run.py` | [tests/LAB2.md](tests/LAB2.md) |
 | ЛР3: микробенчмарки двух индексов | `python3 benchmarks/run.py` | [docs/LAB3.md](docs/LAB3.md) |
 | ЛР4: HTTP-нагрузка, ресурсы, Grafana | `python3 tests/lab4/run.py --profile full` | [docs/LAB4.md](docs/LAB4.md) |
+| ЛР5: BDD, email 2FA, блокировка и смена пароля | `python3 tests/lab5/run.py` | [docs/LAB5.md](docs/LAB5.md) |
+
+[Полный сценарий защиты ЛР4 и ЛР5](docs/LAB4_LAB5_DEFENSE.md).
 
 ЛР3 собирается отдельно от приложения: для запуска нужны Python 3 и Docker,
 PostgreSQL, Redis и Qt не требуются. Результаты всех работ сохраняются в

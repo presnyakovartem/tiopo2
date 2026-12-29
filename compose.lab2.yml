@@ -94,6 +94,7 @@ services:
     init: true
     entrypoint: [/workspace/build-lab2/dist/dentobase_http_server]
     environment:
+      DENTOBASE_AUTH_MODE: disabled
       DENTOBASE_DB_CONN: "host=postgres port=5432 dbname=dentobase_lab2 user=postgres password=lab2-only sslmode=disable connect_timeout=10"
       DENTOBASE_REDIS_HOST: redis
       DENTOBASE_REDIS_PORT: "6379"

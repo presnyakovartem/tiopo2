@@ -105,11 +105,17 @@ endforeach()
 
 if(DENTOBASE_BUILD_HTTP_SERVER)
     pkg_check_modules(HTTPLIB REQUIRED IMPORTED_TARGET cpp-httplib)
+    pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
+    pkg_check_modules(CURL REQUIRED IMPORTED_TARGET libcurl)
     find_package(nlohmann_json 3.10 REQUIRED)
     find_package(Threads REQUIRED)
+    add_library(dentobase_auth STATIC src/auth/AuthService.cpp)
+    target_link_libraries(dentobase_auth PUBLIC ${PQXX_LIBRARIES}
+        PkgConfig::SODIUM PkgConfig::CURL nlohmann_json::nlohmann_json)
+    target_include_directories(dentobase_auth PUBLIC ${CMAKE_SOURCE_DIR}/src)
     add_executable(dentobase_http_server src/http/HttpMain.cpp src/http/HttpApi.cpp)
     target_link_libraries(dentobase_http_server PRIVATE
-        dentobase_business dentobase_config PkgConfig::HTTPLIB
+        dentobase_business dentobase_config dentobase_auth PkgConfig::HTTPLIB
         nlohmann_json::nlohmann_json Threads::Threads)
 endif()
 

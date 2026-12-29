@@ -43,6 +43,7 @@ services:
     mem_limit: 256m
     restart: on-failure:3
     environment:
+      DENTOBASE_AUTH_MODE: disabled
       DENTOBASE_DB_CONN: "host=postgres port=5432 dbname=dentobase_lab2 user=postgres password=lab4-only sslmode=disable connect_timeout=5"
       DENTOBASE_REDIS_HOST: redis
       DENTOBASE_REDIS_PORT: "6379"

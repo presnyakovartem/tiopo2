@@ -1,0 +1,46 @@
+name: Lab 5 BDD authentication
+
+on:
+  push:
+    paths:
+      - "src/**"
+      - "database/**"
+      - "CMakeLists.txt"
+      - "compose.lab5.yml"
+      - "tests/lab5/**"
+      - ".github/workflows/lab5.yml"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab5-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bdd:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      DENTOBASE_LAB5_ADMIN_PASSWORD: ${{ secrets.DENTOBASE_LAB5_ADMIN_PASSWORD }}
+      LAB5_RUN_ID: ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: BDD E2E — password, email factor, lockout, recovery and rotation
+        run: python3 tests/lab5/run.py --run-id "$LAB5_RUN_ID" --require-ci-secret
+      - name: Remove an interrupted stand and its private credential files
+        if: always()
+        run: |
+          if [ -f "test-results/lab5/$LAB5_RUN_ID/stand.json" ]; then
+            python3 tests/lab5/run.py --stop "$LAB5_RUN_ID"
+          fi
+      - name: Upload Allure, JUnit and credential cleanup evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lab5-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/lab5/${{ env.LAB5_RUN_ID }}/
+          if-no-files-found: warn
+          retention-days: 14

@@ -3,7 +3,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential cmake pkg-config python3 ca-certificates \
     libpqxx-dev libpq-dev libhiredis-dev libspdlog-dev libfmt-dev \
-    libcpp-httplib-dev nlohmann-json3-dev \
+    libcpp-httplib-dev nlohmann-json3-dev libsodium-dev libcurl4-openssl-dev \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /workspace
 COPY CMakeLists.txt ./

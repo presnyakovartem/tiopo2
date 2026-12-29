@@ -1,0 +1,112 @@
+# All data and credentials belong to one disposable BDD test stand.
+services:
+  postgres:
+    image: postgres:15.15-bookworm
+    environment:
+      POSTGRES_DB: dentobase_lab5
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./database/functions.sql:/docker-entrypoint-initdb.d/02_functions.sql:ro
+      - ./database/triggers.sql:/docker-entrypoint-initdb.d/03_triggers.sql:ro
+      - ./database/auth.sql:/docker-entrypoint-initdb.d/04_auth.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U postgres -d dentobase_lab5"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+    networks: [stand]
+  redis:
+    image: redis:7.4.7-alpine
+    command: [redis-server, --save, "", --appendonly, "no"]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [stand]
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: "1000"
+    tmpfs: [/data]
+    ports: ["127.0.0.1:${LAB5_MAIL_PORT:-8025}:8025"]
+    healthcheck:
+      test: [CMD, /mailpit, readyz]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [stand, ui]
+  app:
+    image: ${LAB5_APP_IMAGE:?Use tests/lab5/run.py}
+    init: true
+    environment:
+      DENTOBASE_AUTH_MODE: required
+      DENTOBASE_DB_HOST: postgres
+      DENTOBASE_DB_PORT: "5432"
+      DENTOBASE_DB_NAME: dentobase_lab5
+      DENTOBASE_DB_USER: postgres
+      DENTOBASE_DB_PASSWORD_FILE: /run/secrets/postgres_password
+      DENTOBASE_REDIS_HOST: redis
+      DENTOBASE_REDIS_PORT: "6379"
+      DENTOBASE_HTTP_HOST: "0.0.0.0"
+      DENTOBASE_HTTP_PORT: "8080"
+      DENTOBASE_HTTP_LOG_FILE: /artifacts/http.log
+      DENTOBASE_AUTH_ADMIN_EMAIL: ${LAB5_ADMIN_EMAIL:-presnyakov@bmstu.ru}
+      DENTOBASE_AUTH_ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+      DENTOBASE_AUTH_OTP_SECRET_FILE: /run/secrets/otp_secret
+      DENTOBASE_AUTH_ALLOW_TEST_AGE: "1"
+      DENTOBASE_AUTH_OTP_TTL_SECONDS: ${LAB5_OTP_TTL_SECONDS:-300}
+      DENTOBASE_SMTP_URL: smtp://mailpit:1025
+      DENTOBASE_SMTP_FROM: dentobase@lab.local
+      DENTOBASE_SMTP_ALLOW_PLAINTEXT: "1"
+    secrets: [postgres_password, admin_password, otp_secret]
+    volumes:
+      - ${LAB5_ARTIFACTS_HOST:?Use tests/lab5/run.py}/application:/artifacts
+    ports: ["127.0.0.1:${LAB5_HTTP_PORT:-8085}:8080"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      mailpit: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python3, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+    stop_grace_period: 20s
+    networks: [stand, ui]
+  tests:
+    image: ${LAB5_TEST_IMAGE:?Use tests/lab5/run.py}
+    init: true
+    user: "${LAB5_UID:-1000}:${LAB5_GID:-1000}"
+    environment:
+      LAB5_BASE_URL: http://app:8080
+      LAB5_MAIL_URL: http://mailpit:8025
+      LAB5_ADMIN_EMAIL: ${LAB5_ADMIN_EMAIL:-presnyakov@bmstu.ru}
+      LAB5_ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+      LAB5_ARTIFACTS: /artifacts
+      LAB5_RUN_ID: ${LAB5_RUN_ID:?Use tests/lab5/run.py}
+      LAB5_MAIL_TIMEOUT_SECONDS: "20"
+      LAB5_OTP_TTL_SECONDS: ${LAB5_OTP_TTL_SECONDS:-10}
+      ALLURE_NO_ANALYTICS: "1"
+      JAVA_TOOL_OPTIONS: "-Duser.home=/tmp"
+    secrets: [admin_password]
+    volumes:
+      - ${LAB5_ARTIFACTS_HOST:?Use tests/lab5/run.py}:/artifacts
+    networks: [stand]
+secrets:
+  postgres_password:
+    file: ${LAB5_SECRETS_HOST:?Use tests/lab5/run.py}/postgres_password
+  admin_password:
+    file: ${LAB5_SECRETS_HOST:?Use tests/lab5/run.py}/admin_password
+  otp_secret:
+    file: ${LAB5_SECRETS_HOST:?Use tests/lab5/run.py}/otp_secret
+volumes:
+  pgdata:
+networks:
+  stand: {internal: true}
+  ui: {}

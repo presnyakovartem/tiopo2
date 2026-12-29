@@ -22,7 +22,7 @@ RUN curl --fail --location --retry 3 \
 
 RUN apt-get -o Acquire::http::Pipeline-Depth=0 update \
     && apt-get -o Acquire::http::Pipeline-Depth=0 install -y --no-install-recommends \
-       libcpp-httplib-dev nlohmann-json3-dev \
+       libcpp-httplib-dev nlohmann-json3-dev libsodium-dev libcurl4-openssl-dev \
     && rm -rf /var/lib/apt/lists/*
 
 FROM test-dependencies AS application

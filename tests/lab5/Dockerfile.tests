@@ -1,0 +1,19 @@
+FROM python:3.12-slim-bookworm
+ARG ALLURE_VERSION=2.46.1
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates curl default-jre-headless \
+    && rm -rf /var/lib/apt/lists/*
+RUN curl --fail --location --retry 3 \
+      "https://github.com/allure-framework/allure2/releases/download/${ALLURE_VERSION}/allure-${ALLURE_VERSION}.tgz" \
+      -o /tmp/allure.tgz \
+    && tar -xzf /tmp/allure.tgz -C /opt \
+    && ln -s "/opt/allure-${ALLURE_VERSION}/bin/allure" /usr/local/bin/allure \
+    && rm /tmp/allure.tgz
+WORKDIR /client
+COPY tests/lab5/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+# The client contains no application source or database access library.
+COPY tests/lab5/features ./features
+COPY tests/lab5/run.py ./run.py
+ENV PYTHONUNBUFFERED=1 ALLURE_NO_ANALYTICS=1
+ENTRYPOINT ["python3", "/client/run.py", "--container"]
