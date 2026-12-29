@@ -39,7 +39,7 @@ python3 tests/lab5/run.py --no-build
 В открытом терминале WSL:
 
 ```bash
-python3 tests/lab5/run.py --serve --no-build --run-id lab5-demo-20261230 --keep-alive
+python3 tests/lab5/run.py --serve --no-build --run-id lab5-demo-final-20261230 --keep-alive
 ```
 
 Если это имя уже занято, задайте новое. В Windows можно запустить скрытую
@@ -58,7 +58,7 @@ Mailpit принимает письма локально: в настоящий 
 Показ через отдельный HTTP-клиент с ручным вводом кодов из Mailpit:
 
 ```bash
-python3 tests/lab5/demo.py --run-id lab5-demo-20261230 --interactive
+python3 tests/lab5/demo.py --run-id lab5-demo-final-20261230 --interactive
 ```
 
 Без `--interactive` клиент сам читает коды через Mailpit API. Пароли и токены
@@ -70,7 +70,7 @@ python3 tests/lab5/demo.py --run-id lab5-demo-20261230 --interactive
 Остановка с удалением тестовой БД и приватных файлов:
 
 ```bash
-python3 tests/lab5/run.py --stop lab5-demo-20261230
+python3 tests/lab5/run.py --stop lab5-demo-final-20261230
 ```
 
 ## Политика аутентификации
@@ -124,7 +124,7 @@ MAC одноразовых кодов и хеши session-токенов. SQL и
 TTL 10 секунд, реально ждёт 11 секунд и проверяет отказ старого кода.
 У демонстрационного стенда TTL 300 секунд. БД и SMTP настоящие, часы не мокируются.
 
-Финальная локальная проверка `lab5-release-20261230`: **17 сценариев,
+Финальная локальная проверка `lab5-final-20261230`: **17 сценариев,
 113 шагов, все успешно**, включая истечение OTP. Удалены 17 технических
 пользователей, активная сессия администратора завершена. In-memory аудит
 49 паролей и токенов не обнаружил их в проверенных Allure/JUnit-файлах;
@@ -150,6 +150,11 @@ Workflow получает его через `${{ secrets.DENTOBASE_LAB5_ADMIN_PA
 
 Allure и JUnit загружаются в **Artifacts** запуска `Lab 5 BDD authentication`
 даже при падении. Это отдельный отчёт от опубликованного в GitHub Pages отчёта ЛР2.
+Проверенный CI-запуск [52629857791](https://github.com/presnyakovartem/tiopo2/actions/runs/52629857791)
+успешен, артефакт `lab5-52629857791-1` содержит Allure/JUnit и доказательства очистки.
+Регрессионный [запуск ЛР2](https://github.com/presnyakovartem/tiopo2/actions/runs/52629857861)
+на той же версии исходников также успешен.
+
 Для SMTP во внешнем окружении предусмотрены URL, отправитель и файл SMTP-пароля;
 TLS проверяется libcurl. В учебном стенде plaintext SMTP явно разрешён внутри
 Docker-сети до Mailpit. Локальные HTTP-порты опубликованы только на loopback.
