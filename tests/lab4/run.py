@@ -159,7 +159,10 @@ def main():
     parser.add_argument('--prometheus-port', type=int, default=9090)
     parser.add_argument('--stop', metavar='RUN_ID', help='Stop this campaign, retaining monitoring volumes')
     parser.add_argument('--view', metavar='RUN_ID', help='Restart Grafana/Prometheus for an existing campaign')
+    parser.add_argument('--keep-alive', action='store_true', help='Keep the WSL viewer session alive until --stop')
     args = parser.parse_args()
+    if args.keep_alive and not args.view:
+        parser.error('--keep-alive requires --view')
     if os.name != 'posix' or not hasattr(os, 'sched_getaffinity'):
         parser.error('Run in Linux/WSL Ubuntu with Docker')
     run_id = args.stop or args.view or args.run_id or datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S-') + uuid.uuid4().hex[:6]
@@ -181,7 +184,22 @@ def main():
             print('Stopped; monitoring data retained. Restart with --view ' + run_id)
         else:
             run(compose + ['up', '-d', 'prometheus', 'grafana'], public_output / 'view.log', env=env)
-            print(metadata['grafana_url'])
+            ready(metadata['grafana_url'].split('/d/', 1)[0] + '/api/health')
+            print(metadata['grafana_url'], flush=True)
+            if args.keep_alive:
+                driver = set(metadata['cpu_layout']['driver']) & os.sched_getaffinity(0)
+                if driver:
+                    os.sched_setaffinity(0, driver)
+                print('Viewer session active; end with --stop ' + run_id, flush=True)
+                try:
+                    while True:
+                        services = subprocess.run(compose + ['ps', '--status', 'running', '--services'],
+                            env=env, capture_output=True, text=True, timeout=30, check=True)
+                        if not {'prometheus', 'grafana'} <= set(services.stdout.split()):
+                            break
+                        time.sleep(10)
+                except KeyboardInterrupt:
+                    pass
         return 0
     if output.exists() or public_output.exists():
         parser.error('run-id exists; use a new ID to preserve reports')
