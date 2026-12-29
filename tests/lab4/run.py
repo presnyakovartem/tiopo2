@@ -184,6 +184,22 @@ def main():
             print('Stopped; monitoring data retained. Restart with --view ' + run_id)
         else:
             run(compose + ['up', '-d', 'prometheus', 'grafana'], public_output / 'view.log', env=env)
+            if metadata['status'] == 'completed':
+                viewer_resources = {}
+                for service, group in (('prometheus', 'monitoring'), ('grafana', 'load')):
+                    identifier = subprocess.run(compose + ['ps', '-q', service], env=env,
+                        check=True, capture_output=True, text=True, timeout=30).stdout.strip()
+                    cpus = ','.join(map(str, metadata['cpu_layout'][group]))
+                    update = ['docker', 'update', '--cpus', '2', '--cpuset-cpus', cpus]
+                    if service == 'prometheus':
+                        update += ['--memory', '1g', '--memory-swap', '2g']
+                    run(update + [identifier], public_output / ('view-resources-' + service + '.log'))
+                    viewer_resources[service] = dict(cpuset=cpus, cpu_limit=2,
+                        memory_limit_mib=1024 if service == 'prometheus' else 768)
+                write_json(public_output / 'view-resources.json', dict(
+                    mode='historical viewer after completed measurements',
+                    measured_limits='Original per-scenario containers.json files',
+                    services=viewer_resources, updated_at=iso()))
             ready(metadata['grafana_url'].split('/d/', 1)[0] + '/api/health')
             print(metadata['grafana_url'], flush=True)
             if args.keep_alive:

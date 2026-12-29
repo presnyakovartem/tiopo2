@@ -11,7 +11,7 @@
   "schemaVersion": 39,
   "version": 1,
   "editable": false,
-  "refresh": "30s",
+  "refresh": "1m",
   "time": {
     "from": "now-1h",
     "to": "now"
@@ -489,6 +489,7 @@
     },
     {
       "id": 8,
+      "maxDataPoints": 300,
       "title": "Задержки во времени: p50 / p75 / p90 / p95 / p99",
       "type": "timeseries",
       "gridPos": {
@@ -508,9 +509,10 @@
             "uid": "lab4prom"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.5, sum by (le) ((clamp_min(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"} - (lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"} offset 10s or 0 * lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}), 0) / 10)))",
+          "expr": "histogram_quantile(0.5, rate((sum by (le) (lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}))[30s:5s]))",
           "legendFormat": "p50",
           "range": true,
+          "interval": "5s",
           "refId": "A"
         },
         {
@@ -519,9 +521,10 @@
             "uid": "lab4prom"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.75, sum by (le) ((clamp_min(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"} - (lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"} offset 10s or 0 * lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}), 0) / 10)))",
+          "expr": "histogram_quantile(0.75, rate((sum by (le) (lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}))[30s:5s]))",
           "legendFormat": "p75",
           "range": true,
+          "interval": "5s",
           "refId": "B"
         },
         {
@@ -530,9 +533,10 @@
             "uid": "lab4prom"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.9, sum by (le) ((clamp_min(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"} - (lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"} offset 10s or 0 * lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}), 0) / 10)))",
+          "expr": "histogram_quantile(0.9, rate((sum by (le) (lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}))[30s:5s]))",
           "legendFormat": "p90",
           "range": true,
+          "interval": "5s",
           "refId": "C"
         },
         {
@@ -541,9 +545,10 @@
             "uid": "lab4prom"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le) ((clamp_min(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"} - (lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"} offset 10s or 0 * lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}), 0) / 10)))",
+          "expr": "histogram_quantile(0.95, rate((sum by (le) (lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}))[30s:5s]))",
           "legendFormat": "p95",
           "range": true,
+          "interval": "5s",
           "refId": "D"
         },
         {
@@ -552,13 +557,14 @@
             "uid": "lab4prom"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.99, sum by (le) ((clamp_min(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"} - (lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"} offset 10s or 0 * lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}), 0) / 10)))",
+          "expr": "histogram_quantile(0.99, rate((sum by (le) (lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}))[30s:5s]))",
           "legendFormat": "p99",
           "range": true,
+          "interval": "5s",
           "refId": "E"
         }
       ],
-      "description": "Оценки по 10-секундному окну, только успешно обработанные валидные запросы. Счётчики сравниваются с наблюдением 10 секунд назад; новая series учитывается от нуля. Время запроса включает TCP connect и очередь.",
+      "description": "Оценки по 30-секундному окну, только успешно обработанные валидные запросы. Rate агрегированных гистограмм пропускает отсутствующие scrape и не заменяет их нулём; первые наблюдения не образуют искусственный скачок. Время запроса включает TCP connect и очередь. Точные задержки и секундные интервалы сохранены в JSON/CSV.",
       "fieldConfig": {
         "defaults": {
           "unit": "s",
@@ -612,7 +618,7 @@
             "uid": "lab4prom"
           },
           "editorMode": "code",
-          "expr": "sum((clamp_min(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"} - (lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"} offset 5s or 0 * lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}), 0) / 5)) or vector(0)",
+          "expr": "rate((sum by (outcome) (lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}))[30s:5s])",
           "legendFormat": "success",
           "range": true,
           "refId": "A"
@@ -623,7 +629,7 @@
             "uid": "lab4prom"
           },
           "editorMode": "code",
-          "expr": "sum((clamp_min(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"expected_rejection\"} - (lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"expected_rejection\"} offset 5s or 0 * lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"expected_rejection\"}), 0) / 5)) or vector(0)",
+          "expr": "rate((sum by (outcome) (lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"expected_rejection\"}))[30s:5s])",
           "legendFormat": "expected_rejection",
           "range": true,
           "refId": "B"
@@ -634,13 +640,13 @@
             "uid": "lab4prom"
           },
           "editorMode": "code",
-          "expr": "sum((clamp_min(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"unexpected_failure\"} - (lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"unexpected_failure\"} offset 5s or 0 * lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"unexpected_failure\"}), 0) / 5)) or vector(0)",
+          "expr": "rate((sum by (outcome) (lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"unexpected_failure\"}))[30s:5s])",
           "legendFormat": "unexpected_failure",
           "range": true,
           "refId": "C"
         }
       ],
-      "description": "Средний RPS за 5 секунд по разности накопленных счётчиков; первое наблюдение новой series учитывается от нуля. Категории ответов разделены. Ожидаемые 4xx не считаются отказом системы.",
+      "description": "Сглаженная оценка RPS: rate накопленных счётчиков за 30 секунд с вычислением через 5 секунд. Отсутствующий scrape не считается нулём. Первое накопленное значение новой серии не включается в rate; полные количества запросов и точный секундный RPS сохранены в JSON. Ожидаемые 4xx и неожиданные сбои разделены.",
       "fieldConfig": {
         "defaults": {
           "unit": "reqps",
@@ -754,13 +760,13 @@
             "uid": "lab4prom"
           },
           "editorMode": "code",
-          "expr": "sum by (outcome) ((clamp_min(lab4_journeys_total{scenario=~\"$scenario\"} - (lab4_journeys_total{scenario=~\"$scenario\"} offset 5s or 0 * lab4_journeys_total{scenario=~\"$scenario\"}), 0) / 5))",
+          "expr": "rate((sum by (outcome) (lab4_journeys_total{scenario=~\"$scenario\"}))[30s:5s])",
           "legendFormat": "{{outcome}}",
           "range": true,
           "refId": "A"
         }
       ],
-      "description": "Число завершённых визитов за 5 секунд, делённое на 5. При появлении новой series её исходный счётчик равен нулю; успешные и неуспешные визиты показаны отдельно.",
+      "description": "Сглаженная оценка завершённых визитов в секунду: rate агрегированных счётчиков за 30 секунд. Отсутствующие scrape не заменяются нулём; успешные и неуспешные визиты показаны отдельно.",
       "fieldConfig": {
         "defaults": {
           "unit": "ops",
@@ -795,6 +801,7 @@
     },
     {
       "id": 12,
+      "maxDataPoints": 300,
       "title": "p95 задержки по типу результата",
       "type": "timeseries",
       "gridPos": {
@@ -814,13 +821,14 @@
             "uid": "lab4prom"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le,outcome) ((clamp_min(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"} - (lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"} offset 10s or 0 * lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}), 0) / 10)))",
+          "expr": "histogram_quantile(0.95, rate((sum by (le,outcome) (lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}))[30s:5s]))",
           "legendFormat": "{{outcome}}",
           "range": true,
+          "interval": "5s",
           "refId": "A"
         }
       ],
-      "description": "p95 по гистограмме приращений за 10 секунд, отдельно для каждого результата. Первое наблюдение новой series учитывается от нуля.",
+      "description": "p95 по rate гистограмм за 30 секунд, отдельно для каждого результата. Счётчики сначала агрегируются по le/outcome; пропуски scrape не считаются появлением новой серии. Полные количества и точные перцентили находятся в JSON.",
       "fieldConfig": {
         "defaults": {
           "unit": "s",
@@ -992,7 +1000,7 @@
             "uid": "lab4prom"
           },
           "editorMode": "code",
-          "expr": "100 * sum by (le) (clamp_min(last_over_time(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range]) - (last_over_time(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range] offset $__range) or 0 * last_over_time(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range])), 0)) / scalar(sum(clamp_min(last_over_time(lab4_http_request_duration_seconds_count{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range]) - (last_over_time(lab4_http_request_duration_seconds_count{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range] offset $__range) or 0 * last_over_time(lab4_http_request_duration_seconds_count{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range])), 0)))",
+          "expr": "sort(100 * sum by (le) (clamp_min(last_over_time(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range]) - (last_over_time(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range] offset $__range) or 0 * last_over_time(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range])), 0)) / scalar(sum(clamp_min(last_over_time(lab4_http_request_duration_seconds_count{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range]) - (last_over_time(lab4_http_request_duration_seconds_count{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range] offset $__range) or 0 * last_over_time(lab4_http_request_duration_seconds_count{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}[$__range])), 0))))",
           "legendFormat": "≤ {{le}} s",
           "range": false,
           "refId": "A",
@@ -1033,6 +1041,7 @@
     },
     {
       "id": 16,
+      "maxDataPoints": 300,
       "title": "Распределение задержек во времени",
       "type": "heatmap",
       "gridPos": {
@@ -1052,17 +1061,18 @@
             "uid": "lab4prom"
           },
           "editorMode": "code",
-          "expr": "sum by (le) ((clamp_min(lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"} - (lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"} offset 5s or 0 * lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}), 0) / 5))",
+          "expr": "rate((sum by (le) (lab4_http_request_duration_seconds_bucket{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\",outcome=\"success\"}))[30s:5s])",
           "legendFormat": "{{le}}",
           "range": true,
+          "interval": "5s",
           "refId": "A",
           "format": "heatmap"
         }
       ],
-      "description": "Ось Y — задержка, цвет — среднее число запросов/сек за 5 секунд по приращению счётчиков. Первое наблюдение новой series сохраняется. Prometheus datasource преобразует cumulative buckets в интервалы.",
+      "description": "Ось Y — задержка, цвет — сглаженное число запросов/сек: rate агрегированных buckets за 30 секунд. Отсутствующие scrape не заменяются нулём. Prometheus datasource преобразует cumulative buckets в интервалы.",
       "fieldConfig": {
         "defaults": {
-          "unit": "s",
+          "unit": "reqps",
           "color": {
             "mode": "palette-classic"
           },
@@ -1483,7 +1493,7 @@
             "uid": "lab4prom"
           },
           "editorMode": "code",
-          "expr": "min_over_time((sum((clamp_min(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"} - (lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"} offset 5s or 0 * lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}), 0) / 5)))[$__range:5s])",
+          "expr": "min_over_time((rate((sum(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}))[30s:5s]))[$__range:5s])",
           "legendFormat": "min",
           "range": false,
           "refId": "A",
@@ -1495,7 +1505,7 @@
             "uid": "lab4prom"
           },
           "editorMode": "code",
-          "expr": "quantile_over_time(0.5, (sum((clamp_min(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"} - (lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"} offset 5s or 0 * lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}), 0) / 5)))[$__range:5s])",
+          "expr": "quantile_over_time(0.5, (rate((sum(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}))[30s:5s]))[$__range:5s])",
           "legendFormat": "median",
           "range": false,
           "refId": "B",
@@ -1507,7 +1517,7 @@
             "uid": "lab4prom"
           },
           "editorMode": "code",
-          "expr": "quantile_over_time(0.95, (sum((clamp_min(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"} - (lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"} offset 5s or 0 * lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}), 0) / 5)))[$__range:5s])",
+          "expr": "quantile_over_time(0.95, (rate((sum(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}))[30s:5s]))[$__range:5s])",
           "legendFormat": "p95",
           "range": false,
           "refId": "C",
@@ -1519,7 +1529,7 @@
             "uid": "lab4prom"
           },
           "editorMode": "code",
-          "expr": "quantile_over_time(0.99, (sum((clamp_min(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"} - (lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"} offset 5s or 0 * lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}), 0) / 5)))[$__range:5s])",
+          "expr": "quantile_over_time(0.99, (rate((sum(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}))[30s:5s]))[$__range:5s])",
           "legendFormat": "p99",
           "range": false,
           "refId": "D",
@@ -1531,14 +1541,14 @@
             "uid": "lab4prom"
           },
           "editorMode": "code",
-          "expr": "max_over_time((sum((clamp_min(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"} - (lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"} offset 5s or 0 * lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}), 0) / 5)))[$__range:5s])",
+          "expr": "max_over_time((rate((sum(lab4_http_requests_total{scenario=~\"$scenario\",phase=~\"$phase\",phase!=\"setup\"}))[30s:5s]))[$__range:5s])",
           "legendFormat": "max",
           "range": false,
           "refId": "E",
           "instant": true
         }
       ],
-      "description": "Статистика по 5-секундным оценкам HTTP RPS: разность накопленных счётчиков у границ окна, делённая на 5. Новая series учитывается от нуля. JSON-отчёт дополнительно содержит точные RPS по секундным интервалам.",
+      "description": "Статистика по 30-секундным сглаженным оценкам HTTP RPS, вычисленным каждые 5 секунд. Пропуски scrape не заменяются нулевыми счётчиками. JSON-отчёт содержит отдельное точное распределение RPS по секундным интервалам, включая нулевые окна.",
       "fieldConfig": {
         "defaults": {
           "unit": "reqps",
