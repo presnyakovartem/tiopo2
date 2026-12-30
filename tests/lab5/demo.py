@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Demonstrate authentication over HTTP; passwords and bearer tokens stay in memory."""
 import argparse
+from http.client import HTTPException
 import json
 import os
 from pathlib import Path
@@ -15,6 +16,63 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
 HTTP = build_opener(ProxyHandler({}))
+
+
+class StandUnavailable(RuntimeError):
+    """An operational preflight failure whose message contains no credentials."""
+
+
+def preflight(output, run_id):
+    try:
+        state = json.loads((output / 'stand.json').read_text(encoding='utf-8'))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        raise StandUnavailable('Файл stand.json отсутствует, недоступен или повреждён.') from None
+    required = ('project', 'status', 'app_url', 'mail_url', 'secrets_directory', 'admin_email')
+    if not isinstance(state, dict) or any(not isinstance(state.get(name), str) for name in required):
+        raise StandUnavailable('Файл stand.json не содержит корректных параметров стенда.')
+    project = 'dentobase-lab5-' + run_id
+    if state['project'] != project or state['status'] != 'retained':
+        raise StandUnavailable('Этот запуск не содержит сохранённого демонстрационного стенда.')
+    try:
+        for name in ('app_url', 'mail_url'):
+            url = urlsplit(state[name])
+            if (url.scheme != 'http' or url.hostname != '127.0.0.1'
+                    or url.username is not None or url.password is not None):
+                raise ValueError
+            url.port
+        directory = Path(state['secrets_directory'])
+        if (directory.is_symlink() or directory.resolve().parent != Path('/tmp')
+                or not directory.name.startswith(project + '-')):
+            raise ValueError
+    except (OSError, ValueError):
+        raise StandUnavailable('В stand.json указаны недопустимые локальные адреса или каталог секретов.') from None
+    try:
+        password = None
+        for name in ('postgres_password', 'admin_password', 'otp_secret'):
+            secret_file = directory / name
+            if secret_file.is_symlink():
+                raise ValueError
+            value = secret_file.read_text(encoding='utf-8').rstrip('\r\n')
+            if not value.strip():
+                raise ValueError
+            if name == 'admin_password':
+                password = value
+        if not 12 <= len(password) <= 128:
+            raise ValueError
+    except (OSError, UnicodeError, ValueError):
+        raise StandUnavailable('Временные файлы секретов отсутствуют, недоступны или повреждены.') from None
+    unavailable = []
+    for name, path, label in (('app_url', '/health', 'приложение'),
+                              ('mail_url', '/readyz', 'Mailpit')):
+        try:
+            with HTTP.open(Request(state[name] + path, method='GET'), timeout=3) as response:
+                if response.status != 200:
+                    unavailable.append(label)
+        except (OSError, HTTPException):
+            unavailable.append(label)
+    if unavailable:
+        raise StandUnavailable('Проверка готовности не пройдена: ' + ', '.join(unavailable) + '.')
+    return state, password
 
 
 def request(base, method, path, payload=None, token=None):
@@ -70,18 +128,14 @@ def main():
     if os.name != 'posix' or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,47}', args.run_id):
         parser.error('Use Linux/WSL and a valid run-id')
     output = ROOT / 'test-results/lab5' / args.run_id
-    state = json.loads((output / 'stand.json').read_text(encoding='utf-8'))
-    project = 'dentobase-lab5-' + args.run_id
-    if state['project'] != project or state['status'] != 'retained':
-        parser.error('Start a retained demonstration stand with run.py --serve first')
-    for name in ('app_url', 'mail_url'):
-        url = urlsplit(state[name])
-        if url.scheme != 'http' or url.hostname != '127.0.0.1' or url.username:
-            parser.error('The local demonstration requires loopback URLs')
-    directory = Path(state['secrets_directory'])
-    if directory.is_symlink() or directory.resolve().parent != Path('/tmp') or not directory.name.startswith(project + '-'):
-        parser.error('Invalid private credential directory')
-    password = (directory / 'admin_password').read_text().rstrip('\r\n')
+    try:
+        state, password = preflight(output, args.run_id)
+    except StandUnavailable as error:
+        parser.exit(2, f'Демонстрационный стенд недоступен. {error}\n'
+            'После завершения WSL временные секреты могли исчезнуть; без исходных секретов старый стенд восстановить нельзя.\n'
+            'В Windows запустите: py tests/lab5/view.py\n'
+            'Дождитесь готовности нового стенда и скопируйте команду Demo, которую он напечатает.\n'
+            'Отчёты предыдущих запусков сохранены.\n')
     app, mail = state['app_url'], state['mail_url']
     admin_email = state['admin_email']
     admin = None

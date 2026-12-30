@@ -36,20 +36,25 @@ python3 tests/lab5/run.py --no-build
 
 ## Работающий демонстрационный стенд
 
-В открытом терминале WSL:
-
-```bash
-python3 tests/lab5/run.py --serve --no-build --run-id lab5-demo-final-20261230 --keep-alive
-```
-
-Если это имя уже занято, задайте новое. В Windows можно запустить скрытую
-фоновую WSL-сессию из PowerShell:
+В Windows запускайте стенд из PowerShell командой:
 
 ```powershell
-py tests/lab5/view.py --run-id lab5-demo-new
+py tests/lab5/view.py
 ```
 
+Скрипт сам выбирает новое имя запуска, создаёт секреты и запускает скрытую
+фоновую WSL-сессию. Он выводит адреса приложения и Mailpit, а также готовые
+команды `Demo:` и `Stop:`. Скопируйте команду `Demo:` в тот же PowerShell для
+показа с ручным вводом кодов из Mailpit. Используйте именно напечатанный `run-id`.
+
 Для этого образы уже должны быть собраны первым тестовым запуском.
+Вариант в открытом терминале WSL, с новым именем при каждом запуске:
+
+```bash
+python3 tests/lab5/run.py --serve --no-build --run-id defense-lab5-new --keep-alive
+```
+
+Если это имя уже занято, задайте новое. Оставьте терминал с `--keep-alive` открытым.
 Приложение обычно доступно на `http://127.0.0.1:8085`, Mailpit — на
 `http://127.0.0.1:8025`; фактические адреса выводятся при запуске.
 Администратор стенда — `presnyakov@bmstu.ru`.
@@ -58,7 +63,7 @@ Mailpit принимает письма локально: в настоящий 
 Показ через отдельный HTTP-клиент с ручным вводом кодов из Mailpit:
 
 ```bash
-python3 tests/lab5/demo.py --run-id lab5-demo-final-20261230 --interactive
+python3 tests/lab5/demo.py --run-id defense-lab5-new --interactive
 ```
 
 Без `--interactive` клиент сам читает коды через Mailpit API. Пароли и токены
@@ -70,8 +75,16 @@ python3 tests/lab5/demo.py --run-id lab5-demo-final-20261230 --interactive
 Остановка с удалением тестовой БД и приватных файлов:
 
 ```bash
-python3 tests/lab5/run.py --stop lab5-demo-final-20261230
+python3 tests/lab5/run.py --stop defense-lab5-new
 ```
+
+После перезапуска Windows/WSL временные файлы в Linux `/tmp` могут исчезнуть,
+а контейнеры остановиться. Сохранённый `stand.json` описывает последний запуск,
+но сам по себе не означает, что стенд работает. Если нет `admin_password` или
+не открывается Mailpit, запустите `py tests/lab5/view.py` заново и используйте
+новые адреса и команду `Demo:`. Новый запуск создаёт отдельную тестовую БД;
+старые отчёты остаются в `test-results/`. Не восстанавливайте старый стенд
+случайно сгенерированным паролем: он не совпадёт с сохранённым хешем в старой БД.
 
 ## Политика аутентификации
 
